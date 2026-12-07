@@ -236,6 +236,10 @@ EstadisticasRuta calcularEstadisticas(
   final velocidadMedia = segundos > 0
       ? acumulador.distanciaMetros / segundos
       : 0.0;
+  var enMovimiento = acumulados.isEmpty
+      ? Duration.zero
+      : acumulados.last.enMovimiento;
+  if (enMovimiento > duracionActiva) enMovimiento = duracionActiva;
   final velocidad = _serieVelocidad(acumulados, filtro);
   final altitud = _serieAltitud(acumulados);
 
@@ -244,6 +248,8 @@ EstadisticasRuta calcularEstadisticas(
     duracionActiva: duracionActiva,
     duracionTotal: duracionTotal,
     velocidadMedia: velocidadMedia,
+    velocidadMediaTotal: _media(acumulador.distanciaMetros, duracionTotal),
+    velocidadMediaMovimiento: _media(acumulador.distanciaMetros, enMovimiento),
     velocidadMaxima: acumulador.velocidadMaxima,
     desnivelPositivo: acumulador.desnivelPositivo,
     desnivelNegativo: acumulador.desnivelNegativo,
@@ -258,6 +264,11 @@ EstadisticasRuta calcularEstadisticas(
     serieAltitud: _muestrear(altitud.porDistancia),
     serieAltitudTiempo: _muestrear(altitud.porTiempo),
   );
+}
+
+double? _media(double metros, Duration duracion) {
+  if (metros <= 0 || duracion <= Duration.zero) return null;
+  return metros / (duracion.inMilliseconds / 1000.0);
 }
 
 List<PuntoRuta> puntosValidosDeSesion(
@@ -296,11 +307,13 @@ class _PuntoAcumulado {
     required this.punto,
     required this.distancia,
     required this.tiempo,
+    this.enMovimiento = Duration.zero,
   });
 
   final PuntoRuta punto;
   final double distancia;
   final Duration tiempo;
+  final Duration enMovimiento;
 }
 
 List<_PuntoAcumulado> _acumular(List<PuntoRuta> puntos, DateTime? inicio) {
@@ -313,6 +326,7 @@ List<_PuntoAcumulado> _acumular(List<PuntoRuta> puntos, DateTime? inicio) {
   ];
   var anterior = puntos.first;
   var distancia = 0.0;
+  var enMovimiento = Duration.zero;
   final movimiento = _DetectorMovimiento()..iniciarSegmento(puntos.first);
   for (final punto in puntos.skip(1)) {
     final delta = punto.tiempo.difference(anterior.tiempo);
@@ -323,9 +337,15 @@ List<_PuntoAcumulado> _acumular(List<PuntoRuta> puntos, DateTime? inicio) {
       movimiento.iniciarSegmento(punto);
     } else if (delta > Duration.zero && movimiento.agregar(punto)) {
       distancia += segmento;
+      if (segmento > 0) enMovimiento += delta;
     }
     acumulados.add(
-      _PuntoAcumulado(punto: punto, distancia: distancia, tiempo: tiempo),
+      _PuntoAcumulado(
+        punto: punto,
+        distancia: distancia,
+        tiempo: tiempo,
+        enMovimiento: enMovimiento,
+      ),
     );
     anterior = punto;
   }

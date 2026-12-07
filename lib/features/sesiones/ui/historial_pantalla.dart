@@ -183,7 +183,9 @@ class _TarjetaSesion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final color = sesion.actividad.color(context);
-    final usaRitmo = sesion.actividad.usaRitmo;
+    final formatearMedia = sesion.actividad.usaRitmo
+        ? formatearRitmo
+        : formatearVelocidad;
     final compartiendo = compartir.compartiendoSesion(sesion.id);
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -240,14 +242,20 @@ class _TarjetaSesion extends StatelessWidget {
                               _Dato(
                                 valor: formatearDuracion(sesion.duracionActiva),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 4,
+                            children: [
                               _Dato(
-                                valor: usaRitmo
-                                    ? formatearRitmo(
-                                        estadisticas.velocidadMedia,
-                                      )
-                                    : formatearVelocidad(
-                                        estadisticas.velocidadMedia,
-                                      ),
+                                valor:
+                                    'Media total ${formatearMedia(estadisticas.velocidadMediaTotal)}',
+                              ),
+                              _Dato(
+                                valor:
+                                    'En movimiento ${formatearMedia(estadisticas.velocidadMediaMovimiento)}',
                               ),
                             ],
                           ),

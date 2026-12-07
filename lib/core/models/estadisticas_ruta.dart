@@ -60,6 +60,8 @@ class EstadisticasRuta {
     required this.desnivelPositivo,
     required this.desnivelNegativo,
     required this.puntos,
+    this.velocidadMediaTotal,
+    this.velocidadMediaMovimiento,
     this.altitudMinima,
     this.altitudMaxima,
     this.parciales = const [],
@@ -79,6 +81,8 @@ class EstadisticasRuta {
   final double desnivelPositivo;
   final double desnivelNegativo;
   final int puntos;
+  final double? velocidadMediaTotal;
+  final double? velocidadMediaMovimiento;
   final double? altitudMinima;
   final double? altitudMaxima;
   final List<ParcialRuta> parciales;
