@@ -64,7 +64,7 @@ PuntoGps convertirPosicion(Position posicion, {DateTime Function()? ahora}) {
     tiempo: tiempo.isAfter(referencia.subtract(const Duration(minutes: 5)))
         ? tiempo
         : referencia,
-    altitud: posicion.altitude,
+    altitud: posicion.hasAltitude ? posicion.altitude : null,
     precision: posicion.accuracy > 0 ? posicion.accuracy : null,
     velocidad: posicion.hasSpeed ? posicion.speed : null,
     rumbo: posicion.heading >= 0 ? posicion.heading : null,

@@ -12,6 +12,7 @@ class EstadisticasGrabacion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final usaRitmo = controlador.actividad.usaRitmo;
+    final altitud = controlador.altitudActual;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -65,6 +66,18 @@ class EstadisticasGrabacion extends StatelessWidget {
                     valor: formatearDesnivel(controlador.desnivelPositivo),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _Dato(
+                    etiqueta: 'Altitud',
+                    valor: altitud == null ? '—' : formatearMetros(altitud),
+                  ),
+                ),
+                const Spacer(),
               ],
             ),
           ],

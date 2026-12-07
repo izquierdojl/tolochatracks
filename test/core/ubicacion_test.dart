@@ -3,14 +3,20 @@ import 'package:geolocator/geolocator.dart';
 import 'package:tolochatracks/core/models/perfil_gps.dart';
 import 'package:tolochatracks/core/servicios/ubicacion.dart';
 
-Position posicionDePrueba({required bool hasSpeed, double speed = 0}) {
+Position posicionDePrueba({
+  required bool hasSpeed,
+  double speed = 0,
+  bool hasAltitude = true,
+  double altitude = 450,
+}) {
   final ahora = DateTime(2026, 11, 21, 12);
   return Position(
     longitude: -0.2355,
     latitude: 40.9408,
     timestamp: ahora,
     accuracy: 8,
-    altitude: 450,
+    altitude: altitude,
+    hasAltitude: hasAltitude,
     altitudeAccuracy: 5,
     heading: 0,
     headingAccuracy: 0,
@@ -44,6 +50,24 @@ void main() {
       ahora: () => DateTime(2026, 11, 21, 12),
     );
     expect(punto.velocidad, closeTo(3.2, 0.001));
+  });
+
+  test('sin hasAltitude deja la altitud en null', () {
+    final punto = convertirPosicion(
+      posicionDePrueba(hasSpeed: false, hasAltitude: false, altitude: 0),
+      ahora: () => DateTime(2026, 11, 21, 12),
+    );
+    expect(punto.altitud, isNull);
+  });
+
+  test('con hasAltitude conserva la altitud, incluido el nivel del mar', () {
+    for (final altitud in [0.0, 452.6]) {
+      final punto = convertirPosicion(
+        posicionDePrueba(hasSpeed: false, altitude: altitud),
+        ahora: () => DateTime(2026, 11, 21, 12),
+      );
+      expect(punto.altitud, altitud);
+    }
   });
 
   test('los perfiles se traducen a AndroidSettings', () {
