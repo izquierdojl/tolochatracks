@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../app/theme/actividad_visual.dart';
 import '../../../core/calculos/calculos_ruta.dart';
+import '../../../core/models/actividad.dart';
 import '../../../core/models/configuracion_parciales.dart';
 import '../../../core/models/estadisticas_ruta.dart';
 import '../../../core/models/sesion.dart';
@@ -39,13 +40,18 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
     _estadisticas = _calcularEstadisticas(_parciales);
   }
 
+  Sesion get _sesionActual =>
+      context.read<HistorialController>().sesionPorId(widget.sesion.id) ??
+      widget.sesion;
+
   EstadisticasRuta _calcularEstadisticas(ConfiguracionParciales parciales) {
+    final sesion = _sesionActual;
     return calcularEstadisticas(
-      widget.sesion.puntos,
-      duracionActiva: widget.sesion.duracionActiva,
-      inicio: widget.sesion.inicio,
-      fin: widget.sesion.fin,
-      actividad: widget.sesion.actividad,
+      sesion.puntos,
+      duracionActiva: sesion.duracionActiva,
+      inicio: sesion.inicio,
+      fin: sesion.fin,
+      actividad: sesion.actividad,
       parciales: parciales,
     );
   }
@@ -70,13 +76,40 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
     }
   }
 
+  Future<void> _cambiarActividad() async {
+    final historial = context.read<HistorialController>();
+    final sesion = _sesionActual;
+    final nueva = await showDialog<Actividad>(
+      context: context,
+      builder: (context) => _DialogoCambiarActividad(sesion: sesion),
+    );
+    if (nueva == null || nueva == sesion.actividad || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final cambiada = await historial.cambiarActividad(sesion, nueva);
+    if (!mounted) return;
+    if (!cambiada) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            historial.error ?? 'No se pudo cambiar la actividad de la ruta.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _estadisticas = _calcularEstadisticas(_parciales));
+    messenger.showSnackBar(
+      SnackBar(content: Text('Actividad cambiada a ${nueva.etiqueta}.')),
+    );
+  }
+
   Future<void> _exportar() async {
     final disponible = await asegurarDirectorioExportacion(context);
     if (!disponible || !mounted) return;
     setState(() => _exportando = true);
     final exportacion = context.read<ExportacionController>();
     final historial = context.read<HistorialController>();
-    final resultado = await exportacion.exportar([widget.sesion]);
+    final resultado = await exportacion.exportar([_sesionActual]);
     if (!mounted) return;
     setState(() => _exportando = false);
     final guardado = await historial.actualizarExportadas(
@@ -96,7 +129,7 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
 
   Future<void> _compartir() async {
     final compartir = context.read<CompartirController>();
-    final exito = await compartir.compartir(widget.sesion);
+    final exito = await compartir.compartir(_sesionActual);
     if (!mounted || exito) return;
     final mensaje = compartir.error ?? 'No se pudo compartir la ruta.';
     ScaffoldMessenger.of(context)
@@ -169,8 +202,8 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
         .proveedorMapas;
     final compartir = context.watch<CompartirController>();
     final historial = context.watch<HistorialController>();
-    final sesion = widget.sesion;
-    final sesionActual = historial.sesionPorId(sesion.id) ?? sesion;
+    final sesion = historial.sesionPorId(widget.sesion.id) ?? widget.sesion;
+    final sesionActual = sesion;
     final compartiendo = compartir.compartiendoSesion(sesion.id);
     final usaRitmo = sesion.actividad.usaRitmo;
     final color = sesion.actividad.color(context);
@@ -180,6 +213,11 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
           '${sesion.actividad.etiqueta} · ${formatearFecha(sesion.inicio)}',
         ),
         actions: [
+          IconButton(
+            tooltip: 'Cambiar actividad',
+            onPressed: _eliminando ? null : _cambiarActividad,
+            icon: const Icon(Icons.swap_horiz),
+          ),
           IconButton(
             tooltip: 'Compartir ruta',
             onPressed: compartir.compartiendo ? null : _compartir,
@@ -565,6 +603,76 @@ class _DialogoEliminarSesionState extends State<_DialogoEliminarSesion> {
               Navigator.of(context)
                   .pop(_OpcionesEliminacion(borrarArchivos: _borrarArchivos)),
           child: const Text('Eliminar'),
+        ),
+      ],
+    );
+  }
+}
+
+class _DialogoCambiarActividad extends StatefulWidget {
+  const _DialogoCambiarActividad({required this.sesion});
+
+  final Sesion sesion;
+
+  @override
+  State<_DialogoCambiarActividad> createState() =>
+      _DialogoCambiarActividadState();
+}
+
+class _DialogoCambiarActividadState extends State<_DialogoCambiarActividad> {
+  late Actividad _elegida = widget.sesion.actividad;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cambia = _elegida != widget.sesion.actividad;
+    return AlertDialog(
+      title: const Text('Cambiar actividad'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RadioGroup<Actividad>(
+              groupValue: _elegida,
+              onChanged: (valor) {
+                if (valor != null) setState(() => _elegida = valor);
+              },
+              child: Column(
+                children: [
+                  for (final actividad in Actividad.values)
+                    RadioListTile<Actividad>(
+                      contentPadding: EdgeInsets.zero,
+                      value: actividad,
+                      secondary: Icon(
+                        actividad.icono,
+                        color: actividad.color(context),
+                      ),
+                      title: Text(actividad.etiqueta),
+                    ),
+                ],
+              ),
+            ),
+            if (widget.sesion.exportada) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Esta ruta está exportada. Al cambiar la actividad pasará a '
+                'pendiente de exportar y los archivos antiguos seguirán en '
+                'la carpeta de exportación.',
+                style: tema.textTheme.bodySmall,
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: cambia ? () => Navigator.of(context).pop(_elegida) : null,
+          child: const Text('Cambiar'),
         ),
       ],
     );

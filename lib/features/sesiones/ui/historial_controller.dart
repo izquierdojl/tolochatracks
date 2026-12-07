@@ -29,6 +29,9 @@ class HistorialController extends ChangeNotifier {
           _sesiones.where((sesion) => sesion.actividad == _filtro),
         );
 
+  List<Sesion> get sesionesPendientes =>
+      List.unmodifiable(sesionesFiltradas.where((sesion) => !sesion.exportada));
+
   bool get filtroSinResultados =>
       _filtro != null && sesionesFiltradas.isEmpty && _sesiones.isNotEmpty;
 
@@ -100,6 +103,26 @@ class HistorialController extends ChangeNotifier {
     _sesiones = actualizadas;
     notifyListeners();
     return guardado;
+  }
+
+  Future<bool> cambiarActividad(Sesion sesion, Actividad actividad) async {
+    final actual = sesionPorId(sesion.id);
+    if (actual == null || actual.actividad == actividad) return false;
+    final cambiada = actual.copiaCon(actividad: actividad, exportada: false);
+    try {
+      await repositorio.guardar(cambiada);
+    } on Object {
+      _error = 'No se pudo cambiar la actividad de la ruta.';
+      notifyListeners();
+      return false;
+    }
+    _error = null;
+    _sesiones = [
+      for (final otra in _sesiones) otra.id == cambiada.id ? cambiada : otra,
+    ];
+    _cacheEstadisticas.remove(cambiada.id);
+    notifyListeners();
+    return true;
   }
 
   double get distanciaTotalMetros => sesionesFiltradas.fold(

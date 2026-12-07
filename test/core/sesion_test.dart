@@ -29,6 +29,20 @@ void main() {
     ],
   );
 
+  test('copiaCon cambia la actividad y conserva el resto', () {
+    final copia = sesion.copiaCon(actividad: Actividad.bicicleta);
+
+    expect(copia.actividad, Actividad.bicicleta);
+    expect(copia.id, sesion.id);
+    expect(copia.inicio, sesion.inicio);
+    expect(copia.fin, sesion.fin);
+    expect(copia.duracionActiva, sesion.duracionActiva);
+    expect(copia.puntos, sesion.puntos);
+    expect(copia.exportada, sesion.exportada);
+    expect(Sesion.desdeJson(copia.aJson()).actividad, Actividad.bicicleta);
+    expect(copia.aJson()['actividad'], 'bicicleta');
+  });
+
   test('la sesión sobrevive a un round-trip JSON', () {
     final json = sesion.aJson();
     final reconstruida = Sesion.desdeJson(json);

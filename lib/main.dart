@@ -53,6 +53,11 @@ Future<void> main() async {
     grabacion.inicializar(),
     configuracion.cargar(),
   ]);
+  grabacion.aplicarActividadPorDefecto(configuracion.actividadPorDefecto);
+  configuracion.addListener(
+    () =>
+        grabacion.aplicarActividadPorDefecto(configuracion.actividadPorDefecto),
+  );
   runApp(
     TolochaTracksApp(
       historial: historial,

@@ -39,6 +39,7 @@ class GrabacionController extends ChangeNotifier {
 
   EstadoGrabacion _estado = EstadoGrabacion.inactivo;
   Actividad _actividad = Actividad.correr;
+  Actividad _actividadPorDefecto = Actividad.correr;
   PerfilGps _perfilActivo = PerfilGps.equilibrada;
   DateTime? _inicio;
   DateTime? _inicioTramo;
@@ -145,6 +146,14 @@ class GrabacionController extends ChangeNotifier {
 
   void cambiarActividad(Actividad actividad) {
     if (_estado != EstadoGrabacion.inactivo || _actividad == actividad) return;
+    _actividad = actividad;
+    notifyListeners();
+  }
+
+  void aplicarActividadPorDefecto(Actividad actividad) {
+    if (_actividadPorDefecto == actividad) return;
+    _actividadPorDefecto = actividad;
+    if (_estado != EstadoGrabacion.inactivo) return;
     _actividad = actividad;
     notifyListeners();
   }

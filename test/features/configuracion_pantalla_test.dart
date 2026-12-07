@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tolochatracks/app/theme/app_theme.dart';
+import 'package:tolochatracks/core/models/actividad.dart';
 import 'package:tolochatracks/core/models/configuracion_parciales.dart';
 import 'package:tolochatracks/features/configuracion/data/configuracion_repositorio.dart';
 import 'package:tolochatracks/features/configuracion/ui/configuracion_controller.dart';
@@ -54,5 +55,50 @@ void main() {
       ConfiguracionParciales.tiempo(const Duration(minutes: 15)),
     );
     expect(find.text('Cada 15 min'), findsOneWidget);
+  });
+
+  testWidgets('elige la actividad por defecto desde Ajustes', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final controlador = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: ServicioExportacionFalso(),
+    );
+    addTearDown(controlador.dispose);
+    await controlador.cargar();
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 2400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.oscuro,
+        home: ChangeNotifierProvider<ConfiguracionController>.value(
+          value: controlador,
+          child: const Scaffold(body: ConfiguracionPantalla()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Actividad por defecto'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Correr'))
+          .selected,
+      isTrue,
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Bicicleta'));
+    await tester.pumpAndSettle();
+
+    expect(controlador.actividadPorDefecto, Actividad.bicicleta);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Bicicleta'))
+          .selected,
+      isTrue,
+    );
   });
 }
