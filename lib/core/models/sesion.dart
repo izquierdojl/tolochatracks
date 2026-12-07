@@ -31,10 +31,10 @@ class Sesion {
 
   bool get abierta => fin == null;
 
-  Sesion copiaCon({bool? exportada}) => Sesion(
+  Sesion copiaCon({bool? exportada, Actividad? actividad}) => Sesion(
     id: id,
     formato: formatoSesionActual,
-    actividad: actividad,
+    actividad: actividad ?? this.actividad,
     inicio: inicio,
     fin: fin,
     duracionActiva: duracionActiva,

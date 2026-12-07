@@ -95,20 +95,52 @@ sesión según el resultado.
 
 ### Requirement: Exportar el historial visible
 
-El historial SHALL ofrecer «Exportar todo» para las sesiones visibles según el filtro
-activo, con el mismo comportamiento de carpeta y el mismo informe. Al terminar, SHALL
-actualizar el estado de exportación solo de las sesiones cuyos dos archivos se escribieron
-correctamente.
+El historial SHALL ofrecer «Exportar pendientes» para las sesiones visibles según el
+filtro activo que no estén marcadas como exportadas, con el mismo comportamiento de
+carpeta y el mismo informe. El botón SHALL mostrar el número de rutas pendientes y SHALL
+estar desactivado si no hay ninguna. Al terminar, SHALL actualizar el estado de
+exportación solo de las sesiones cuyos dos archivos se escribieron correctamente. Las
+sesiones ya marcadas SHALL NOT reescribirse.
 
 #### Scenario: Exportar todas las rutas
 
-- **WHEN** el historial muestra todas las rutas y el usuario pulsa «Exportar todo»
+- **WHEN** el historial muestra todas las rutas, ninguna exportada, y el usuario pulsa
+  «Exportar pendientes»
 - **THEN** se exportan dos archivos por cada sesión visible y todas quedan marcadas
+
+#### Scenario: Exportar las rutas pendientes
+
+- **WHEN** el historial muestra cinco rutas, dos ya exportadas, y el usuario pulsa
+  «Exportar pendientes»
+- **THEN** se escriben dos archivos por cada una de las tres pendientes, las dos
+  marcadas no se tocan y las tres quedan marcadas
+
+#### Scenario: Contador en el botón
+
+- **WHEN** hay tres rutas pendientes en el filtro activo
+- **THEN** el botón indica tres pendientes y el número cambia al cambiar de filtro
+
+#### Scenario: Nada pendiente
+
+- **WHEN** todas las rutas visibles están marcadas como exportadas
+- **THEN** el botón está desactivado, la app indica que todo está exportado y no abre el
+  selector de carpeta
+
+#### Scenario: Pendientes sin carpeta configurada
+
+- **WHEN** hay rutas pendientes, no hay carpeta configurada y el usuario pulsa el botón
+- **THEN** se abre el selector y, si se elige una carpeta, continúa la exportación
 
 #### Scenario: Error parcial en una sesión
 
-- **WHEN** una sesión falla al exportar y las demás terminan correctamente
-- **THEN** las correctas quedan marcadas y la fallida no, y el mensaje informa del error
+- **WHEN** una sesión pendiente falla al exportar y las demás terminan correctamente
+- **THEN** las correctas quedan marcadas y la fallida sigue pendiente, y el mensaje
+  informa del error
+
+#### Scenario: Reexportar una ruta ya marcada
+
+- **WHEN** el usuario exporta desde el detalle una ruta ya marcada como exportada
+- **THEN** se reescriben sus dos archivos y la marca se actualiza según el resultado
 
 ### Requirement: Estado de exportación de una sesión
 
@@ -202,3 +234,28 @@ contener la misma ruta y los mismos segmentos.
 
 - **WHEN** se exporta una sesión antigua que contiene un punto de 54,7 m de precisión
 - **THEN** se omite y el resto de la ruta se exporta con sus segmentos
+
+### Requirement: Cambio de actividad de una ruta exportada
+
+Cuando cambia la actividad de una sesión marcada como exportada, la app SHALL
+desmarcarla como exportada, porque los archivos exportados contienen la actividad
+anterior y su nombre la incluye. La app SHALL NOT borrar ni modificar archivos de la
+carpeta de exportación por este motivo. La siguiente exportación SHALL escribir los
+archivos con el nombre correspondiente a la actividad nueva.
+
+#### Scenario: Ruta exportada que cambia de actividad
+
+- **WHEN** el usuario cambia la actividad de una ruta marcada como exportada
+- **THEN** la ruta deja de mostrar el check, entra en las pendientes de exportación y los
+  archivos antiguos permanecen en la carpeta
+
+#### Scenario: Reexportar tras el cambio
+
+- **WHEN** el usuario exporta la ruta tras cambiar su actividad
+- **THEN** se escriben un GPX y un JSON con la actividad y el nombre nuevos y la ruta
+  queda marcada
+
+#### Scenario: Ruta no exportada
+
+- **WHEN** el usuario cambia la actividad de una ruta que no estaba exportada
+- **THEN** sigue sin estar exportada y no aparece ningún aviso sobre archivos

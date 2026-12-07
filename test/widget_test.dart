@@ -131,6 +131,12 @@ void main() {
     await historial.cargar();
     await grabacion.inicializar();
     await configuracion.cargar();
+    grabacion.aplicarActividadPorDefecto(configuracion.actividadPorDefecto);
+    configuracion.addListener(
+      () => grabacion.aplicarActividadPorDefecto(
+        configuracion.actividadPorDefecto,
+      ),
+    );
     final app = ControllersApp(
       historial: historial,
       grabacion: grabacion,
@@ -656,26 +662,22 @@ void main() {
     expect(find.text('Exportada a disco'), findsOneWidget);
   });
 
-  testWidgets('exporta todo el historial visible', (tester) async {
-    final inicio = DateTime(2026, 11, 20, 18);
-    final sesion = Sesion(
-      id: 'exportar-todo',
-      actividad: Actividad.correr,
-      inicio: inicio,
-      duracionActiva: const Duration(minutes: 10),
-      puntos: const [],
-    );
-    final app = await bombearApp(
-      tester,
-      repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
-    );
-
+  Future<void> abrirHistorial(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
+  }
 
-    await tester.tap(find.text('Exportar todo'));
+  testWidgets('exporta las rutas pendientes pidiendo carpeta', (tester) async {
+    final sesion = sesionDePrueba(id: 'exportar-todo');
+    final app = await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
+    );
+    await abrirHistorial(tester);
+
+    await tester.tap(find.text('Exportar pendientes (1)'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Elegir carpeta'));
     await tester.pumpAndSettle();
@@ -683,6 +685,276 @@ void main() {
     expect(app.servicioExportacion.archivos, hasLength(2));
     expect(app.historial.sesionPorId('exportar-todo')!.exportada, isTrue);
     expect(find.byTooltip('Exportada a disco'), findsOneWidget);
+    expect(find.text('Todo exportado'), findsOneWidget);
+  });
+
+  testWidgets('exportar pendientes no reescribe las ya exportadas', (
+    tester,
+  ) async {
+    final marcada = sesionDePrueba(id: 'marcada', exportada: true);
+    final pendiente = Sesion(
+      id: 'pendiente',
+      actividad: Actividad.caminar,
+      inicio: DateTime(2026, 11, 21, 18),
+      fin: DateTime(2026, 11, 21, 18, 20),
+      duracionActiva: const Duration(minutes: 19),
+      puntos: const [],
+    );
+    final app = await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [marcada, pendiente]),
+    );
+    await app.configuracion.elegirDirectorioExportacion();
+    await tester.pumpAndSettle();
+    await abrirHistorial(tester);
+
+    expect(find.text('Exportar pendientes (1)'), findsOneWidget);
+    await tester.tap(find.text('Exportar pendientes (1)'));
+    await tester.pumpAndSettle();
+
+    final nombres = app.servicioExportacion.archivos.map((a) => a.nombre);
+    expect(nombres, hasLength(2));
+    expect(nombres.every((nombre) => nombre.contains('pendiente')), isTrue);
+    expect(app.historial.sesionPorId('marcada')!.exportada, isTrue);
+    expect(app.historial.sesionPorId('pendiente')!.exportada, isTrue);
+  });
+
+  testWidgets('el contador de pendientes sigue el filtro', (tester) async {
+    final correr = sesionDePrueba(id: 'correr-pend');
+    final caminar = Sesion(
+      id: 'caminar-marcada',
+      actividad: Actividad.caminar,
+      inicio: DateTime(2026, 11, 21, 18),
+      fin: DateTime(2026, 11, 21, 18, 20),
+      duracionActiva: const Duration(minutes: 19),
+      exportada: true,
+      puntos: const [],
+    );
+    await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [correr, caminar]),
+    );
+    await abrirHistorial(tester);
+
+    expect(find.text('Exportar pendientes (1)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Caminar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Todo exportado'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Correr'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exportar pendientes (1)'), findsOneWidget);
+  });
+
+  testWidgets(
+    'sin pendientes el botón está desactivado y no abre el selector',
+    (tester) async {
+      final sesion = sesionDePrueba(id: 'todo-marcado', exportada: true);
+      final app = await bombearApp(
+        tester,
+        repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
+      );
+      await abrirHistorial(tester);
+
+      final boton = find.widgetWithText(TextButton, 'Todo exportado');
+      expect(boton, findsOneWidget);
+      expect(tester.widget<TextButton>(boton).onPressed, isNull);
+      await tester.tap(boton, warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Elige una carpeta'), findsNothing);
+      expect(app.servicioExportacion.archivos, isEmpty);
+      expect(app.configuracion.tieneDirectorio, isFalse);
+    },
+  );
+
+  Future<void> abrirDetalle(WidgetTester tester) async {
+    await abrirHistorial(tester);
+    await tester.tap(find.textContaining('20 nov 2026'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('el selector de actividad marca la actual y permite cancelar', (
+    tester,
+  ) async {
+    final sesion = sesionDePrueba(id: 'cambiar-cancelar');
+    final app = await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
+    );
+    await abrirDetalle(tester);
+
+    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cambiar actividad'), findsOneWidget);
+    expect(find.byType(RadioListTile<Actividad>), findsNWidgets(5));
+    expect(
+      tester
+          .widget<RadioGroup<Actividad>>(find.byType(RadioGroup<Actividad>))
+          .groupValue,
+      Actividad.correr,
+    );
+    expect(find.textContaining('pasará a pendiente'), findsNothing);
+    final cambiar = find.widgetWithText(FilledButton, 'Cambiar');
+    expect(tester.widget<FilledButton>(cambiar).onPressed, isNull);
+
+    await tester.tap(find.text('Caminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      app.historial.sesionPorId('cambiar-cancelar')!.actividad,
+      Actividad.correr,
+    );
+    expect(find.text('Correr · 20 nov 2026'), findsOneWidget);
+  });
+
+  testWidgets('cambia la actividad desde el detalle y la persiste', (
+    tester,
+  ) async {
+    final sesion = sesionDePrueba(id: 'cambiar-ok');
+    final repo = RepositorioSesionesFalso(sesiones: [sesion]);
+    final app = await bombearApp(tester, repositorio: repo);
+    await abrirDetalle(tester);
+
+    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bicicleta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Cambiar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bicicleta · 20 nov 2026'), findsOneWidget);
+    expect(find.text('Velocidad media'), findsOneWidget);
+    expect(find.text('Ritmo medio'), findsNothing);
+    expect(
+      app.historial.sesionPorId('cambiar-ok')!.actividad,
+      Actividad.bicicleta,
+    );
+    expect(repo.sesiones.single.actividad, Actividad.bicicleta);
+  });
+
+  testWidgets('una ruta exportada avisa y pasa a pendiente al cambiar', (
+    tester,
+  ) async {
+    final sesion = sesionDePrueba(id: 'cambiar-exportada', exportada: true);
+    final app = await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
+    );
+    await app.configuracion.elegirDirectorioExportacion();
+    await tester.pumpAndSettle();
+    await abrirDetalle(tester);
+    expect(find.text('Exportada a disco'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('pasará a pendiente'), findsOneWidget);
+    await tester.tap(find.text('Caminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Cambiar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Exportada a disco'), findsNothing);
+    expect(app.historial.sesionPorId('cambiar-exportada')!.exportada, isFalse);
+    expect(app.servicioExportacion.nombresBorrados, isEmpty);
+
+    await tester.tap(find.byTooltip('Exportar ruta'));
+    await tester.pumpAndSettle();
+
+    final nombres = app.servicioExportacion.archivos.map((a) => a.nombre);
+    expect(nombres, hasLength(2));
+    expect(nombres.every((nombre) => nombre.contains('_caminar_')), isTrue);
+    expect(app.historial.sesionPorId('cambiar-exportada')!.exportada, isTrue);
+    expect(app.servicioExportacion.nombresBorrados, isEmpty);
+  });
+
+  testWidgets('con filtro activo la ruta cambiada sale de la lista', (
+    tester,
+  ) async {
+    final sesion = sesionDePrueba(id: 'cambiar-filtro');
+    final app = await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
+    );
+    await abrirHistorial(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Correr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('20 nov 2026'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Caminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Cambiar'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(app.historial.sesionesFiltradas, isEmpty);
+    expect(app.historial.filtroSinResultados, isTrue);
+    expect(find.textContaining('20 nov 2026'), findsNothing);
+  });
+
+  testWidgets('informa si no se puede guardar el cambio de actividad', (
+    tester,
+  ) async {
+    final sesion = sesionDePrueba(id: 'cambiar-error');
+    final repo = RepositorioSesionesFalso(sesiones: [sesion]);
+    final app = await bombearApp(tester, repositorio: repo);
+    await abrirDetalle(tester);
+    repo.fallarGuardado = true;
+
+    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Caminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Cambiar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('No se pudo cambiar la actividad'),
+      findsOneWidget,
+    );
+    expect(
+      app.historial.sesionPorId('cambiar-error')!.actividad,
+      Actividad.correr,
+    );
+    expect(find.text('Correr · 20 nov 2026'), findsOneWidget);
+  });
+
+  testWidgets('la actividad por defecto de Ajustes llega a Grabar', (
+    tester,
+  ) async {
+    final app = await bombearApp(tester);
+    expect(app.grabacion.actividad, Actividad.correr);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Bicicleta'));
+    await tester.pumpAndSettle();
+    expect(app.configuracion.actividadPorDefecto, Actividad.bicicleta);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grabar'));
+    await tester.pumpAndSettle();
+
+    expect(app.grabacion.actividad, Actividad.bicicleta);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Bicicleta'))
+          .selected,
+      isTrue,
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Caminar'));
+    await tester.pumpAndSettle();
+    expect(app.grabacion.actividad, Actividad.caminar);
+    expect(app.configuracion.actividadPorDefecto, Actividad.bicicleta);
   });
 
   testWidgets('comparte una ruta desde el detalle sin carpeta', (tester) async {

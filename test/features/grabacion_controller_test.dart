@@ -73,6 +73,32 @@ void main() {
     await ubicacion.emitir(_gps(reloj, 37.3891, -5.9845, altitud: 10));
   }
 
+  test('aplica la actividad por defecto sin pisar la elección puntual', () {
+    controlador.aplicarActividadPorDefecto(Actividad.bicicleta);
+    expect(controlador.actividad, Actividad.bicicleta);
+
+    controlador.cambiarActividad(Actividad.caminar);
+    controlador.aplicarActividadPorDefecto(Actividad.bicicleta);
+    expect(controlador.actividad, Actividad.caminar);
+
+    controlador.aplicarActividadPorDefecto(Actividad.senderismo);
+    expect(controlador.actividad, Actividad.senderismo);
+  });
+
+  test(
+    'cambiar la actividad por defecto no altera la sesión en curso',
+    () async {
+      controlador.aplicarActividadPorDefecto(Actividad.bicicleta);
+      await iniciarConPunto();
+      expect(controlador.actividad, Actividad.bicicleta);
+
+      controlador.aplicarActividadPorDefecto(Actividad.caminar);
+      expect(controlador.actividad, Actividad.bicicleta);
+      final sesion = await controlador.finalizar();
+      expect(sesion!.actividad, Actividad.bicicleta);
+    },
+  );
+
   test('usa el perfil vigente al iniciar y lo pasa al servicio', () async {
     perfilGps = PerfilGps.maxima;
     await controlador.iniciar();

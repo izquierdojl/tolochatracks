@@ -70,32 +70,32 @@ rules:
     - >-
       Mantener el alcance a una capacidad; si crece, proponer un change nuevo.
     - >-
-      Indicar la actividad o plataforma afectada cuando el comportamiento difiera
-      (Android es la única plataforma).
+      Indicar la actividad o plataforma afectada cuando el comportamiento
+      difiera (Android es la única plataforma).
     - >-
-      Toda funcionalidad debe poder usarse sin conexión salvo los mapas; si el mapa
-      no está disponible, la grabación, el historial y las estadísticas siguen
-      funcionando.
+      Toda funcionalidad debe poder usarse sin conexión salvo los mapas; si el
+      mapa no está disponible, la grabación, el historial y las estadísticas
+      siguen funcionando.
   specs:
     - >-
       Cada requisito usa el formato SHALL con cláusulas Given/When/Then cuando
       aplique.
     - >-
       No inventar APIs ni servicios: los mapas son teselas públicas (OSM,
-      OpenTopoMap, CyclOSM) con su atribución y sin descarga masiva; no hay backend
-      propio.
+      OpenTopoMap, CyclOSM) con su atribución y sin descarga masiva; no hay
+      backend propio.
     - >-
-      Definir el comportamiento en estados de carga, error, vacío, permiso denegado,
-      GPS sin señal y exportación sin directorio configurado.
+      Definir el comportamiento en estados de carga, error, vacío, permiso
+      denegado, GPS sin señal y exportación sin directorio configurado.
     - >-
-      Toda pantalla que use mapas debe mostrar la atribución correspondiente y un
-      aviso de que requieren conexión.
+      Toda pantalla que use mapas debe mostrar la atribución correspondiente y
+      un aviso de que requieren conexión.
     - >-
-      Los cálculos de distancia, ritmo, velocidad, desnivel y parciales deben ser
-      verificables con tests y usar unidades del SI internamente.
+      Los cálculos de distancia, ritmo, velocidad, desnivel y parciales deben
+      ser verificables con tests y usar unidades del SI internamente.
     - >-
-      Las rutas son datos privados: ningún requisito puede implicar subirlas a un
-      servidor ni compartirlas sin acción explícita del usuario.
+      Las rutas son datos privados: ningún requisito puede implicar subirlas a
+      un servidor ni compartirlas sin acción explícita del usuario.
   design:
     - >-
       Respetar la estructura: lib/app (tema, rutas, shell) · lib/core (modelos,
@@ -104,23 +104,23 @@ rules:
       Sin lógica de negocio en widgets: las pantallas llaman a controladores,
       repositorios o servicios.
     - >-
-      Colores y tipografía solo desde el tema (lib/app/theme); nunca literales en
-      widgets.
+      Colores y tipografía solo desde el tema (lib/app/theme); nunca literales
+      en widgets.
     - >-
-      Inyectar los servicios de plataforma (ubicación, selector SAF) para testear
-      sin plugins; usar fakes en los tests.
+      Inyectar los servicios de plataforma (ubicación, selector SAF) para
+      testear sin plugins; usar fakes en los tests.
     - >-
-      Las sesiones se guardan de forma atómica y tolerante a corrupción; la sesión
-      activa se autoguarda en un borrador recuperable.
+      Las sesiones se guardan de forma atómica y tolerante a corrupción; la
+      sesión activa se autoguarda en un borrador recuperable.
     - >-
-      Los mapas son opcionales: ninguna ruta de código debe fallar si el tile layer
-      no responde.
+      Los mapas son opcionales: ninguna ruta de código debe fallar si el tile
+      layer no responde.
   tasks:
     - >-
       Cada tarea termina con flutter analyze + flutter test en verde.
     - >-
-      Incluir tests unitarios de los cálculos y de la serialización, y widget tests
-      de los estados clave (vacío, grabando, pausado, sin GPS, sin mapa).
+      Incluir tests unitarios de los cálculos y de la serialización, y widget
+      tests de los estados clave (vacío, grabando, pausado, sin GPS, sin mapa).
     - >-
       Tareas de máximo 2 horas de trabajo; si son mayores, dividirlas.
 
@@ -128,24 +128,26 @@ operations:
   apply:
     guidance:
       - >-
-        Seguir el orden de tasks y marcar completadas solo cuando el código y los
-        tests existen.
+        Seguir el orden de tasks y marcar completadas solo cuando el código y
+        los tests existen.
       - >-
         No empezar el cambio siguiente sin archivar el actual.
       - >-
         Mantener la app usable sin mapas y sin conexión; probar ese camino.
       - >-
-        Verificar permisos Android y el servicio en primer plano antes de cerrar la
-        grabación.
+        Verificar permisos Android y el servicio en primer plano antes de cerrar
+        la grabación.
   archive:
     guidance:
       - >-
-        Verificar con git status que no queda nada sin commitear (código + specs).
+        Verificar con git status que no queda nada sin commitear (código +
+        specs).
       - >-
         Commitear en la rama de trabajo del change (dev o
         feature/<tipo>-<id8>-<slug>).
       - >-
-        El versionado lo dispara el workflow version.yml al fusionar en dev; no tocar
-        la versión a mano salvo decisión explícita del usuario.
+        El versionado lo dispara el workflow version.yml al fusionar en dev; no
+        tocar la versión a mano salvo decisión explícita del usuario.
 githubCopilot:
   cloudAgent: true
+skillsScope: project

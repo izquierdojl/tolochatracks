@@ -9,8 +9,9 @@ agregado y una ficha detallada por sesión.
 ### Requirement: Listado del historial
 
 La app SHALL mostrar las sesiones guardadas ordenadas de la más reciente a la más antigua,
-con la actividad, la fecha, la distancia, la duración y el ritmo o velocidad media. Las
-sesiones marcadas como exportadas SHALL mostrar un check visible y accesible.
+con la actividad, la fecha, la distancia y la duración y, en una fila adicional, la media
+total y la media en movimiento. Las sesiones marcadas como exportadas SHALL mostrar un
+check visible y accesible.
 
 #### Scenario: Varias rutas
 
@@ -32,6 +33,16 @@ sesiones marcadas como exportadas SHALL mostrar un check visible y accesible.
 
 - **WHEN** una sesión no está marcada como exportada
 - **THEN** su tarjeta no muestra el check
+
+#### Scenario: Medias en bicicleta
+
+- **WHEN** la sesión es de bicicleta
+- **THEN** la fila muestra «Media total» y «En movimiento» en km/h
+
+#### Scenario: Medias al correr o caminar
+
+- **WHEN** la actividad de la sesión usa ritmo
+- **THEN** la fila muestra «Media total» y «En movimiento» en min/km
 
 ### Requirement: Totales del historial
 
@@ -163,3 +174,70 @@ ofrecer reintento en español y no impedir volver a grabar.
 
 - **WHEN** el repositorio falla al listar las sesiones
 - **THEN** el historial muestra un mensaje de error con un botón de reintentar
+
+### Requirement: Cambiar la actividad de una ruta
+
+El detalle de una sesión guardada SHALL ofrecer «Cambiar actividad» con las cinco
+actividades y la actual marcada. Al confirmar, la app SHALL guardar la sesión con la
+nueva actividad y SHALL recalcular con ella las estadísticas, el ritmo o la velocidad
+media y los puntos válidos. Si la ruta estaba exportada, la app SHALL avisar antes de
+confirmar de que pasará a pendiente. Elegir la actividad actual SHALL NOT modificar nada.
+
+#### Scenario: Corregir una actividad
+
+- **WHEN** el usuario cambia una ruta de Correr a Caminar y confirma
+- **THEN** el detalle, la tarjeta del historial y el filtro la muestran como Caminar, con
+  ritmo en min/km, y el cambio persiste tras reiniciar la app
+
+#### Scenario: De ritmo a velocidad
+
+- **WHEN** el usuario cambia una ruta de Caminar a Bicicleta
+- **THEN** las estadísticas pasan a mostrar velocidad en km/h en lugar de ritmo
+
+#### Scenario: Misma actividad
+
+- **WHEN** el usuario elige la actividad que ya tiene la ruta
+- **THEN** no se guarda nada y la ruta no cambia de estado de exportación
+
+#### Scenario: Cancelar
+
+- **WHEN** el usuario cierra el selector o rechaza la confirmación
+- **THEN** la ruta conserva su actividad y su estado
+
+#### Scenario: Error al guardar
+
+- **WHEN** no se puede escribir la sesión en el almacenamiento interno
+- **THEN** la app informa del error en español y la ruta conserva su actividad anterior
+
+#### Scenario: Con filtro activo
+
+- **WHEN** el filtro está en Correr y el usuario cambia una ruta a Caminar
+- **THEN** la ruta deja de aparecer en la lista filtrada y los totales se recalculan
+
+#### Scenario: Sin conexión ni mapa
+
+- **WHEN** no hay conexión o el mapa no carga
+- **THEN** el cambio de actividad funciona igualmente
+
+### Requirement: Cálculo de las medias total y en movimiento
+
+La media total SHALL ser la distancia entre el tiempo transcurrido de inicio a fin,
+incluidas pausas y paradas. La media en movimiento SHALL ser la distancia entre el tiempo
+de los tramos que suman distancia, sin superar el tiempo activo. Ambas SHALL calcularse en
+m/s a partir de los datos guardados. Sin tiempo o sin distancia SHALL mostrarse «—».
+
+#### Scenario: Ruta con una parada y una pausa
+
+- **WHEN** una ruta suma 1.200 m en 600 s de movimiento, con 200 s parado grabando y 200 s
+  en pausa
+- **THEN** la media total es 1,2 m/s y la media en movimiento es 2,0 m/s
+
+#### Scenario: Sin movimiento
+
+- **WHEN** la ruta no acumula distancia o tiene un solo punto
+- **THEN** las dos medias muestran «—»
+
+#### Scenario: Ruta guardada antes del cambio
+
+- **WHEN** se lista una sesión antigua
+- **THEN** sus medias se calculan de sus puntos sin reescribir el archivo

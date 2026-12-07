@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/models/actividad.dart';
 import '../../../core/models/configuracion_parciales.dart';
 import '../../../core/models/perfil_gps.dart';
 import '../../../core/models/proveedor_mapas.dart';
@@ -21,6 +22,7 @@ class ConfiguracionController extends ChangeNotifier {
   ProveedorMapas get proveedorMapas => _ajustes.proveedorMapas;
   PerfilGps get perfilGps => _ajustes.perfilGps;
   ConfiguracionParciales get parciales => _ajustes.parciales;
+  Actividad get actividadPorDefecto => _ajustes.actividadPorDefecto;
   String? get directorioExportacionUri => _ajustes.directorioExportacionUri;
   String? get directorioExportacionNombre =>
       _ajustes.directorioExportacionNombre;
@@ -53,6 +55,13 @@ class ConfiguracionController extends ChangeNotifier {
   Future<void> cambiarPerfilGps(PerfilGps perfil) async {
     if (_ajustes.perfilGps == perfil) return;
     _ajustes = _ajustes.copyWith(perfilGps: perfil);
+    notifyListeners();
+    await repositorio.guardar(_ajustes);
+  }
+
+  Future<void> cambiarActividadPorDefecto(Actividad actividad) async {
+    if (_ajustes.actividadPorDefecto == actividad) return;
+    _ajustes = _ajustes.copyWith(actividadPorDefecto: actividad);
     notifyListeners();
     await repositorio.guardar(_ajustes);
   }

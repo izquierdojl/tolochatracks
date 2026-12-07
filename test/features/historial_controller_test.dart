@@ -186,6 +186,30 @@ void main() {
     expect(controlador.sesionPorId('andar')!.exportada, isFalse);
   });
 
+  test('las pendientes respetan el filtro y excluyen las exportadas', () async {
+    await controlador.cargar();
+    expect(controlador.sesionesPendientes.map((sesion) => sesion.id).toSet(), {
+      'correr',
+      'bici',
+      'andar',
+    });
+
+    await controlador.actualizarExportadas(
+      intentadas: {'correr'},
+      correctas: {'correr'},
+    );
+    expect(controlador.sesionesPendientes, hasLength(2));
+    expect(
+      controlador.sesionesPendientes.any((sesion) => sesion.id == 'correr'),
+      isFalse,
+    );
+
+    controlador.cambiarFiltro(Actividad.correr);
+    expect(controlador.sesionesPendientes, isEmpty);
+    controlador.cambiarFiltro(Actividad.bicicleta);
+    expect(controlador.sesionesPendientes.single.id, 'bici');
+  });
+
   test('un fallo al guardar mantiene la marca en memoria y avisa', () async {
     await controlador.cargar();
     repositorio.fallarGuardado = true;
@@ -197,6 +221,95 @@ void main() {
 
     expect(guardado, isFalse);
     expect(controlador.sesionPorId('correr')!.exportada, isTrue);
+  });
+
+  test('cambiar la actividad guarda, desmarca y recalcula', () async {
+    final pico = sesionConPico();
+    repositorio = RepositorioSesionesFalso(
+      sesiones: [pico.copiaCon(exportada: true)],
+    );
+    controlador = HistorialController(repositorio: repositorio);
+    await controlador.cargar();
+    final antes = controlador.estadisticas(controlador.sesiones.single);
+    var avisos = 0;
+    controlador.addListener(() => avisos += 1);
+
+    final cambiada = await controlador.cambiarActividad(
+      controlador.sesiones.single,
+      Actividad.otras,
+    );
+
+    expect(cambiada, isTrue);
+    expect(avisos, 1);
+    final guardada = repositorio.sesiones.single;
+    expect(guardada.actividad, Actividad.otras);
+    expect(guardada.exportada, isFalse);
+    expect(controlador.sesionPorId('pico')!.actividad, Actividad.otras);
+    expect(controlador.sesionPorId('pico')!.exportada, isFalse);
+    expect(controlador.sesionesPendientes, hasLength(1));
+    final despues = controlador.estadisticas(controlador.sesiones.single);
+    expect(despues.distanciaMetros, greaterThan(antes.distanciaMetros));
+  });
+
+  test('cambiar de caminar a bicicleta pasa de ritmo a velocidad', () async {
+    await controlador.cargar();
+    expect(controlador.sesionPorId('andar')!.actividad.usaRitmo, isTrue);
+
+    await controlador.cambiarActividad(
+      controlador.sesionPorId('andar')!,
+      Actividad.bicicleta,
+    );
+
+    expect(controlador.sesionPorId('andar')!.actividad.usaRitmo, isFalse);
+  });
+
+  test('cambiar a la misma actividad no guarda ni notifica', () async {
+    await controlador.cargar();
+    await controlador.actualizarExportadas(
+      intentadas: {'correr'},
+      correctas: {'correr'},
+    );
+    var avisos = 0;
+    controlador.addListener(() => avisos += 1);
+
+    final cambiada = await controlador.cambiarActividad(
+      controlador.sesionPorId('correr')!,
+      Actividad.correr,
+    );
+
+    expect(cambiada, isFalse);
+    expect(avisos, 0);
+    expect(controlador.sesionPorId('correr')!.exportada, isTrue);
+  });
+
+  test('una ruta no exportada sigue sin exportar tras el cambio', () async {
+    await controlador.cargar();
+
+    await controlador.cambiarActividad(
+      controlador.sesionPorId('correr')!,
+      Actividad.caminar,
+    );
+
+    expect(controlador.sesionPorId('correr')!.exportada, isFalse);
+    expect(controlador.sesionPorId('correr')!.actividad, Actividad.caminar);
+  });
+
+  test('un fallo al guardar conserva la actividad anterior', () async {
+    await controlador.cargar();
+    repositorio.fallarGuardado = true;
+
+    final cambiada = await controlador.cambiarActividad(
+      controlador.sesionPorId('correr')!,
+      Actividad.caminar,
+    );
+
+    expect(cambiada, isFalse);
+    expect(controlador.sesionPorId('correr')!.actividad, Actividad.correr);
+    expect(controlador.error, isNotNull);
+    expect(
+      repositorio.sesiones.firstWhere((s) => s.id == 'correr').actividad,
+      Actividad.correr,
+    );
   });
 
   test('el historial aplica la actividad de la sesión', () async {

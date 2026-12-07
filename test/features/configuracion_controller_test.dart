@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tolochatracks/core/models/actividad.dart';
 import 'package:tolochatracks/core/models/configuracion_parciales.dart';
 import 'package:tolochatracks/core/models/perfil_gps.dart';
 import 'package:tolochatracks/core/models/proveedor_mapas.dart';
@@ -182,5 +183,45 @@ void main() {
     addTearDown(controlador.dispose);
     await controlador.cargar();
     expect(controlador.parciales, ConfiguracionParciales.porDefecto);
+  });
+
+  test('la actividad por defecto es Correr y se persiste', () async {
+    SharedPreferences.setMockInitialValues({});
+    final servicio = ServicioExportacionFalso();
+    final primero = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: servicio,
+    );
+    addTearDown(primero.dispose);
+    await primero.cargar();
+    expect(primero.actividadPorDefecto, Actividad.correr);
+    await primero.cambiarActividadPorDefecto(Actividad.bicicleta);
+
+    final segundo = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: servicio,
+    );
+    addTearDown(segundo.dispose);
+    await segundo.cargar();
+    expect(segundo.actividadPorDefecto, Actividad.bicicleta);
+  });
+
+  test('una actividad por defecto inválida cae a Correr', () async {
+    SharedPreferences.setMockInitialValues({
+      ConfiguracionRepositorio.claveActividadPorDefecto: 'natacion',
+    });
+    final controlador = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: ServicioExportacionFalso(),
+    );
+    addTearDown(controlador.dispose);
+    await controlador.cargar();
+    expect(controlador.actividadPorDefecto, Actividad.correr);
+
+    SharedPreferences.setMockInitialValues({
+      ConfiguracionRepositorio.claveActividadPorDefecto: 7,
+    });
+    await controlador.cargar();
+    expect(controlador.actividadPorDefecto, Actividad.correr);
   });
 }

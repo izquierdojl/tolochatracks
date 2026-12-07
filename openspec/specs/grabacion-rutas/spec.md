@@ -341,3 +341,58 @@ válido.
 - **WHEN** pasan más de 5 segundos sin un punto válido
 - **THEN** la pantalla muestra el aviso de señal débil y lo retira al llegar el siguiente
   punto válido
+
+### Requirement: Actividad inicial según Ajustes
+
+La pantalla de grabar SHALL preseleccionar la actividad por defecto de Ajustes al abrir
+la app y al cambiarla en Ajustes con la grabación inactiva. El usuario SHALL poder elegir
+otra actividad antes de empezar sin modificar el ajuste. Cambiar el ajuste durante una
+grabación SHALL NOT alterar la actividad de la sesión en curso.
+
+#### Scenario: Abrir la app con una actividad por defecto
+
+- **WHEN** el usuario tiene Bicicleta como actividad por defecto y abre la app
+- **THEN** la pantalla de grabar muestra Bicicleta seleccionada y la grabación empieza
+  con esa actividad
+
+#### Scenario: Elegir otra para una grabación
+
+- **WHEN** el usuario elige Caminar en la pantalla de grabar con Bicicleta por defecto
+- **THEN** esa grabación usa Caminar y el ajuste sigue siendo Bicicleta
+
+#### Scenario: Cambiar el ajuste con la grabación inactiva
+
+- **WHEN** el usuario cambia la actividad por defecto en Ajustes sin grabar
+- **THEN** la pantalla de grabar muestra la nueva actividad seleccionada
+
+#### Scenario: Cambiar el ajuste grabando
+
+- **WHEN** el usuario cambia la actividad por defecto durante una grabación
+- **THEN** la sesión en curso conserva su actividad
+
+### Requirement: Altitud actual en vivo
+
+Durante la grabación, la pantalla SHALL mostrar con la etiqueta «Altitud» la altitud del
+último punto registrado, en metros sin decimales y para cualquier actividad. Antes del
+primer punto SHALL usar la de la última posición recibida. Si esa posición no tiene
+medida de altitud, SHALL mostrar «—» en lugar de 0 m.
+
+#### Scenario: Grabando con altitud
+
+- **WHEN** el último punto registrado está a 452,6 m
+- **THEN** la pantalla muestra «453 m» con la etiqueta «Altitud»
+
+#### Scenario: GPS sin altitud
+
+- **WHEN** las posiciones llegan sin medida de altitud
+- **THEN** la pantalla muestra «—», los puntos se guardan sin altitud y la grabación sigue
+
+#### Scenario: En pausa o sin señal
+
+- **WHEN** la grabación está en pausa o dejan de llegar posiciones
+- **THEN** se mantiene la última altitud conocida
+
+#### Scenario: Sin conexión ni mapa
+
+- **WHEN** no hay conexión o el mapa no carga
+- **THEN** la altitud se muestra igualmente

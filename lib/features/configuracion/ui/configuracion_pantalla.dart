@@ -1,3 +1,5 @@
+import '../../grabacion/ui/widgets/selector_actividad.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -249,6 +251,37 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
                   style: tema.textTheme.bodySmall?.copyWith(
                     color: tema.colorScheme.onSurfaceVariant,
                   ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _Seccion(titulo: 'Actividad'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Actividad por defecto',
+                  style: tema.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Es la que aparece seleccionada al abrir la app. Puedes '
+                  'elegir otra antes de cada grabación.',
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SelectorActividad(
+                  seleccionada: configuracion.actividadPorDefecto,
+                  onSeleccionar: configuracion.cambiarActividadPorDefecto,
                 ),
               ],
             ),

@@ -69,6 +69,68 @@ void main() {
   const lonSevilla = -5.9845;
   const metroPorGradoLatitud = 111195.0;
 
+  group('medias total y en movimiento', () {
+    PuntoRuta enMetros(
+      double metros,
+      int segundo, {
+      double velocidad = 2,
+      int segmento = 0,
+    }) => punto(
+      latSevilla + metros / metroPorGradoLatitud,
+      lonSevilla,
+      inicio.add(Duration(seconds: segundo)),
+      velocidad: velocidad,
+      segmento: segmento,
+    );
+
+    test('la total incluye parada y pausa y la de movimiento no', () {
+      final estadisticas = calcularEstadisticas(
+        [
+          for (var s = 0; s <= 300; s++) enMetros(s * 2, s),
+          for (var s = 301; s <= 500; s++) enMetros(600, s, velocidad: 0),
+          for (var s = 700; s <= 1000; s++)
+            enMetros(600 + (s - 700) * 2, s, segmento: 1),
+        ],
+        duracionActiva: const Duration(seconds: 800),
+        inicio: inicio,
+        fin: inicio.add(const Duration(seconds: 1000)),
+      );
+
+      expect(estadisticas.distanciaMetros, closeTo(1200, 2));
+      expect(estadisticas.velocidadMediaTotal, closeTo(1.2, 0.01));
+      expect(estadisticas.velocidadMediaMovimiento, closeTo(2, 0.01));
+    });
+
+    test('sin movimiento o con un solo punto quedan sin valor', () {
+      for (final puntos in [
+        <PuntoRuta>[],
+        [enMetros(0, 0)],
+        [for (var s = 0; s < 60; s++) enMetros(0, s, velocidad: 0)],
+      ]) {
+        final estadisticas = calcularEstadisticas(
+          puntos,
+          duracionActiva: const Duration(seconds: 60),
+          inicio: inicio,
+          fin: inicio.add(const Duration(seconds: 60)),
+        );
+
+        expect(estadisticas.velocidadMediaTotal, isNull);
+        expect(estadisticas.velocidadMediaMovimiento, isNull);
+      }
+    });
+
+    test('el tiempo en movimiento no supera el tiempo activo', () {
+      final estadisticas = calcularEstadisticas(
+        [for (var s = 0; s <= 100; s++) enMetros(s * 2, s)],
+        duracionActiva: const Duration(seconds: 80),
+        inicio: inicio,
+        fin: inicio.add(const Duration(seconds: 100)),
+      );
+
+      expect(estadisticas.velocidadMediaMovimiento, closeTo(2.5, 0.01));
+    });
+  });
+
   group('distanciaHaversine', () {
     test('un grado de latitud ronda 111 km', () {
       final distancia = distanciaHaversine(

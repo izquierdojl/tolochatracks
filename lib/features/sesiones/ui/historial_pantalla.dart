@@ -43,6 +43,7 @@ class _ListaHistorial extends StatelessWidget {
     final exportacion = context.watch<ExportacionController>();
     final compartir = context.watch<CompartirController>();
     final sesiones = historial.sesionesFiltradas;
+    final pendientes = historial.sesionesPendientes.length;
     return RefreshIndicator(
       onRefresh: historial.cargar,
       child: ListView(
@@ -103,9 +104,9 @@ class _ListaHistorial extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                onPressed: exportacion.exportando
+                onPressed: exportacion.exportando || pendientes == 0
                     ? null
-                    : () => _exportarTodo(context, historial),
+                    : () => _exportarPendientes(context, historial),
                 icon: exportacion.exportando
                     ? const SizedBox(
                         width: 16,
@@ -113,7 +114,11 @@ class _ListaHistorial extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.file_download_outlined),
-                label: const Text('Exportar todo'),
+                label: Text(
+                  pendientes == 0
+                      ? 'Todo exportado'
+                      : 'Exportar pendientes ($pendientes)',
+                ),
               ),
             ),
           const SizedBox(height: 8),
@@ -178,7 +183,9 @@ class _TarjetaSesion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final color = sesion.actividad.color(context);
-    final usaRitmo = sesion.actividad.usaRitmo;
+    final formatearMedia = sesion.actividad.usaRitmo
+        ? formatearRitmo
+        : formatearVelocidad;
     final compartiendo = compartir.compartiendoSesion(sesion.id);
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -235,14 +242,20 @@ class _TarjetaSesion extends StatelessWidget {
                               _Dato(
                                 valor: formatearDuracion(sesion.duracionActiva),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 4,
+                            children: [
                               _Dato(
-                                valor: usaRitmo
-                                    ? formatearRitmo(
-                                        estadisticas.velocidadMedia,
-                                      )
-                                    : formatearVelocidad(
-                                        estadisticas.velocidadMedia,
-                                      ),
+                                valor:
+                                    'Media total ${formatearMedia(estadisticas.velocidadMediaTotal)}',
+                              ),
+                              _Dato(
+                                valor:
+                                    'En movimiento ${formatearMedia(estadisticas.velocidadMediaMovimiento)}',
                               ),
                             ],
                           ),
@@ -414,14 +427,16 @@ class _ErrorHistorial extends StatelessWidget {
   }
 }
 
-Future<void> _exportarTodo(
+Future<void> _exportarPendientes(
   BuildContext context,
   HistorialController historial,
 ) async {
+  if (historial.sesionesPendientes.isEmpty) return;
   final disponible = await asegurarDirectorioExportacion(context);
   if (!disponible || !context.mounted) return;
   final exportacion = context.read<ExportacionController>();
-  final sesiones = historial.sesionesFiltradas;
+  final sesiones = historial.sesionesPendientes;
+  if (sesiones.isEmpty) return;
   final resultado = await exportacion.exportar(sesiones);
   if (!context.mounted) return;
   final guardado = await historial.actualizarExportadas(
