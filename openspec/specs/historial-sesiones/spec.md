@@ -9,9 +9,9 @@ agregado y una ficha detallada por sesión.
 ### Requirement: Listado del historial
 
 La app SHALL mostrar las sesiones guardadas ordenadas de la más reciente a la más antigua,
-con la actividad, la fecha, la distancia y la duración y, en una fila adicional, la media
-total y la media en movimiento. Las sesiones marcadas como exportadas SHALL mostrar un
-check visible y accesible.
+con la actividad, la fecha y, en una misma fila, la distancia, la duración y la media total
+en km/h, cualquiera que sea la actividad. Las sesiones marcadas como exportadas SHALL
+mostrar un check visible y accesible.
 
 #### Scenario: Varias rutas
 
@@ -37,12 +37,12 @@ check visible y accesible.
 #### Scenario: Medias en bicicleta
 
 - **WHEN** la sesión es de bicicleta
-- **THEN** la fila muestra «Media total» y «En movimiento» en km/h
+- **THEN** la tarjeta muestra solo la media total, en km/h y sin la media en movimiento
 
 #### Scenario: Medias al correr o caminar
 
 - **WHEN** la actividad de la sesión usa ritmo
-- **THEN** la fila muestra «Media total» y «En movimiento» en min/km
+- **THEN** la tarjeta muestra la media total en km/h y no en min/km
 
 ### Requirement: Totales del historial
 
@@ -79,6 +79,17 @@ y negativo, altitud mínima y máxima y número de puntos. El detalle SHALL incl
 una tarjeta de gráficos conmutables (Distancia, Velocidad, Altitud y Por minuto), una
 tabla de parciales por kilómetro y el mapa de la ruta. Si la sesión está marcada como
 exportada, el detalle SHALL mostrar el check «Exportada a disco».
+
+#### Scenario: Fila de medias
+
+- **WHEN** el usuario abre el detalle de una sesión de cualquier actividad
+- **THEN** justo encima de los desniveles ve una fila con «Media total» y «En movimiento»
+  en km/h, y conserva el ritmo o velocidad media y la velocidad máxima
+
+#### Scenario: Medias sin movimiento
+
+- **WHEN** la sesión no acumula distancia
+- **THEN** «Media total» y «En movimiento» muestran «—»
 
 #### Scenario: Detalle de una ruta con altitudes
 
@@ -186,8 +197,8 @@ confirmar de que pasará a pendiente. Elegir la actividad actual SHALL NOT modif
 #### Scenario: Corregir una actividad
 
 - **WHEN** el usuario cambia una ruta de Correr a Caminar y confirma
-- **THEN** el detalle, la tarjeta del historial y el filtro la muestran como Caminar, con
-  ritmo en min/km, y el cambio persiste tras reiniciar la app
+- **THEN** el detalle, la tarjeta del historial y el filtro la muestran como Caminar, el
+  detalle usa ritmo en min/km y el cambio persiste tras reiniciar la app
 
 #### Scenario: De ritmo a velocidad
 

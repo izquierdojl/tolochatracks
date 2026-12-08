@@ -372,6 +372,23 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                   const Divider(height: 28),
                   _FilaDatos(
                     izquierda: _Dato(
+                      etiqueta: 'Media total',
+                      valor: formatearVelocidad(
+                        _estadisticas.velocidadMediaTotal,
+                      ),
+                      icono: Icons.av_timer,
+                    ),
+                    derecha: _Dato(
+                      etiqueta: 'En movimiento',
+                      valor: formatearVelocidad(
+                        _estadisticas.velocidadMediaMovimiento,
+                      ),
+                      icono: Icons.moving,
+                    ),
+                  ),
+                  const Divider(height: 28),
+                  _FilaDatos(
+                    izquierda: _Dato(
                       etiqueta: 'Desnivel positivo',
                       valor: _estadisticas.tieneAltitud
                           ? '+${formatearDesnivel(_estadisticas.desnivelPositivo)}'

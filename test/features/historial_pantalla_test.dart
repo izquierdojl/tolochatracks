@@ -72,34 +72,30 @@ void main() {
     );
   }
 
-  testWidgets('muestra las medias en km/h en bicicleta', (tester) async {
-    await montar(tester, [_sesion(Actividad.bicicleta)]);
+  for (final actividad in [Actividad.bicicleta, Actividad.correr]) {
+    testWidgets('la tarjeta de ${actividad.name} muestra solo la media total', (
+      tester,
+    ) async {
+      await montar(tester, [_sesion(actividad)]);
 
-    expect(find.text('Media total 3,6 km/h'), findsOneWidget);
-    expect(find.text('En movimiento 7,2 km/h'), findsOneWidget);
-    expect(find.text('7,2 km/h'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('3,6 km/h'), findsOneWidget);
+      expect(find.text('7,2 km/h'), findsNothing);
+      expect(find.textContaining('/km'), findsNothing);
+      expect(find.textContaining('movimiento'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
-  testWidgets('muestra las medias como ritmo al correr', (tester) async {
-    await montar(tester, [_sesion(Actividad.correr)]);
-
-    expect(find.text('Media total 16:40 /km'), findsOneWidget);
-    expect(find.text('En movimiento 8:20 /km'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('sin distancia muestra guiones', (tester) async {
+  testWidgets('sin distancia muestra un guion', (tester) async {
     await montar(tester, [_sesion(Actividad.caminar, puntos: 1)]);
 
-    expect(find.text('Media total —'), findsOneWidget);
-    expect(find.text('En movimiento —'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
   });
 
   testWidgets('el historial vacío no muestra medias', (tester) async {
     await montar(tester, []);
 
     expect(find.text('Todavía no hay rutas'), findsOneWidget);
-    expect(find.textContaining('Media total'), findsNothing);
+    expect(find.textContaining('km/h'), findsNothing);
   });
 }

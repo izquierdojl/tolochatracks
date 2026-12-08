@@ -809,6 +809,70 @@ void main() {
     expect(find.text('Correr · 20 nov 2026'), findsOneWidget);
   });
 
+  Finder datoDetalle(String etiqueta, String valor) => find.descendant(
+    of: find
+        .ancestor(of: find.text(etiqueta), matching: find.byType(Column))
+        .first,
+    matching: find.text(valor),
+  );
+
+  testWidgets('el detalle muestra las medias en km/h sobre los desniveles', (
+    tester,
+  ) async {
+    final inicio = DateTime(2026, 11, 20, 18);
+    final sesion = Sesion(
+      id: 'medias',
+      actividad: Actividad.correr,
+      inicio: inicio,
+      fin: inicio.add(const Duration(seconds: 200)),
+      duracionActiva: const Duration(seconds: 100),
+      puntos: [
+        for (var s = 0; s <= 100; s++)
+          PuntoRuta(
+            latitud: 37.3891 + s * 2 / 111195,
+            longitud: -5.9845,
+            tiempo: inicio.add(Duration(seconds: s)),
+            precision: 5,
+            velocidad: 2,
+          ),
+      ],
+    );
+    await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
+    );
+    await abrirDetalle(tester);
+    tester.view.physicalSize = const Size(400, 1800);
+    await tester.pump();
+
+    expect(datoDetalle('Media total', '3,6 km/h'), findsOneWidget);
+    expect(datoDetalle('En movimiento', '7,2 km/h'), findsOneWidget);
+    expect(find.text('Ritmo medio'), findsOneWidget);
+    final medias = tester.getTopLeft(find.text('Media total')).dy;
+    expect(
+      medias,
+      greaterThan(tester.getTopLeft(find.text('Velocidad máxima')).dy),
+    );
+    expect(
+      medias,
+      lessThan(tester.getTopLeft(find.text('Desnivel positivo')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el detalle sin distancia muestra guiones en las medias', (
+    tester,
+  ) async {
+    await bombearApp(
+      tester,
+      repositorio: RepositorioSesionesFalso(sesiones: [sesionDePrueba()]),
+    );
+    await abrirDetalle(tester);
+
+    expect(datoDetalle('Media total', '—'), findsOneWidget);
+    expect(datoDetalle('En movimiento', '—'), findsOneWidget);
+  });
+
   testWidgets('cambia la actividad desde el detalle y la persiste', (
     tester,
   ) async {
