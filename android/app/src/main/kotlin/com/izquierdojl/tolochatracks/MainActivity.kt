@@ -90,8 +90,8 @@ class MainActivity : FlutterActivity() {
                         resultado.success(true)
                     }
                     "actualizar" -> {
-                        val pausado = llamada.argument<Boolean>("pausado") ?: false
-                        iniciarServicioRuta(RutaForegroundService.ACCION_ACTUALIZAR, pausado)
+                        val estado = llamada.argument<String>("estado") ?: "grabando"
+                        iniciarServicioRuta(RutaForegroundService.ACCION_ACTUALIZAR, estado)
                         resultado.success(true)
                     }
                     "detener" -> {
@@ -161,10 +161,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun iniciarServicioRuta(accion: String, pausado: Boolean = false) {
+    private fun iniciarServicioRuta(accion: String, estado: String = "grabando") {
         val intent = Intent(this, RutaForegroundService::class.java).apply {
             this.action = accion
-            putExtra(RutaForegroundService.EXTRA_PAUSADO, pausado)
+            putExtra(RutaForegroundService.EXTRA_ESTADO, estado)
         }
         if (accion == RutaForegroundService.ACCION_ACTUALIZAR) {
             startService(intent)

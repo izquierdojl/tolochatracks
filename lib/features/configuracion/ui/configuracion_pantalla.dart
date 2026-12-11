@@ -3,6 +3,7 @@ import '../../grabacion/ui/widgets/selector_actividad.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/models/modo_actuacion_grabacion.dart';
 import '../../../core/models/perfil_gps.dart';
 import '../../../core/models/proveedor_mapas.dart';
 import '../../../core/servicios/bateria.dart';
@@ -329,6 +330,53 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
                 const SizedBox(height: 10),
                 Text(
                   configuracion.perfilGps.descripcion,
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _Seccion(titulo: 'Grabación'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Si olvidas detener la grabación',
+                  style: tema.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Qué hacer si dejas de moverte o vas demasiado rápido para '
+                  'la actividad. Aplica a la siguiente grabación.',
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ModoActuacionGrabacion>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final modo in ModoActuacionGrabacion.values)
+                        ButtonSegment(value: modo, label: Text(modo.etiqueta)),
+                    ],
+                    selected: {configuracion.modoActuacion},
+                    onSelectionChanged: (seleccion) =>
+                        configuracion.cambiarModoActuacion(seleccion.first),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  configuracion.modoActuacion.descripcion,
                   style: tema.textTheme.bodySmall?.copyWith(
                     color: tema.colorScheme.onSurfaceVariant,
                   ),

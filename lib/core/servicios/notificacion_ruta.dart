@@ -4,12 +4,21 @@ import 'package:flutter/services.dart';
 
 enum AccionNotificacion { pausar, reanudar, detener }
 
+enum EstadoNotificacionRuta {
+  grabando,
+  pausaManual,
+  pausaAutomaticaInmovilidad,
+  pausaAutomaticaVelocidad,
+  avisoInmovilidad,
+  avisoVelocidadImposible,
+}
+
 abstract interface class ServicioNotificacionRuta {
   Stream<AccionNotificacion> get acciones;
 
   Future<void> iniciar();
 
-  Future<void> actualizar({required bool pausado});
+  Future<void> actualizar(EstadoNotificacionRuta estado);
 
   Future<void> detener();
 
@@ -51,9 +60,9 @@ class ServicioNotificacionRutaCanal implements ServicioNotificacionRuta {
   }
 
   @override
-  Future<void> actualizar({required bool pausado}) async {
+  Future<void> actualizar(EstadoNotificacionRuta estado) async {
     try {
-      await _canal.invokeMethod<bool>('actualizar', {'pausado': pausado});
+      await _canal.invokeMethod<bool>('actualizar', {'estado': estado.name});
     } on Object {
       // La notificación es una ayuda; no debe tumbar la grabación.
     }

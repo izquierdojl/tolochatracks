@@ -6,6 +6,7 @@ import '../../../core/calculos/calculos_ruta.dart';
 import '../../../core/data/repositorio_sesiones.dart';
 import '../../../core/models/actividad.dart';
 import '../../../core/models/filtro_ruta.dart';
+import '../../../core/models/modo_actuacion_grabacion.dart';
 import '../../../core/models/perfil_gps.dart';
 import '../../../core/models/punto_ruta.dart';
 import '../../../core/models/sesion.dart';
@@ -17,6 +18,7 @@ enum EstadoGrabacion {
   iniciando,
   grabando,
   pausado,
+  pausadoAutomatico,
   guardando,
   error,
 }
@@ -28,14 +30,18 @@ class GrabacionController extends ChangeNotifier {
     this.notificacion,
     DateTime Function()? ahora,
     PerfilGps Function()? perfilGps,
+    ModoActuacionGrabacion Function()? modoActuacion,
   }) : _ahora = ahora ?? DateTime.now,
-       _perfilGps = perfilGps ?? (() => PerfilGps.equilibrada);
+       _perfilGps = perfilGps ?? (() => PerfilGps.equilibrada),
+       _modoActuacionFn =
+           modoActuacion ?? (() => ModoActuacionGrabacion.automatico);
 
   final ServicioUbicacion ubicacion;
   final RepositorioSesiones repositorio;
   final ServicioNotificacionRuta? notificacion;
   final DateTime Function() _ahora;
   final PerfilGps Function() _perfilGps;
+  final ModoActuacionGrabacion Function() _modoActuacionFn;
 
   EstadoGrabacion _estado = EstadoGrabacion.inactivo;
   Actividad _actividad = Actividad.correr;
@@ -65,6 +71,14 @@ class GrabacionController extends ChangeNotifier {
   bool _calentando = false;
   DateTime? _inicioCalentamiento;
   int _puntosBuenos = 0;
+  ModoActuacionGrabacion _modoActivo = ModoActuacionGrabacion.automatico;
+  DetectorActuacionGrabacion? _detector;
+  final List<PuntoRuta> _bufferPausa = [];
+  bool _pausaInhibida = false;
+  bool _avisoInmovilidad = false;
+  bool _avisoVelocidadImposible = false;
+  bool _pausaAutomaticaPorVelocidad = false;
+  EstadoNotificacionRuta? _ultimoEstadoNotificacion;
 
   FiltroRuta get _filtroActivo => FiltroRuta(
     precisionMaxima: _perfilActivo.precisionMaxima,
@@ -74,6 +88,11 @@ class GrabacionController extends ChangeNotifier {
 
   EstadoGrabacion get estado => _estado;
   Actividad get actividad => _actividad;
+  ModoActuacionGrabacion get modoActuacion => _modoActivo;
+  bool get enPausaAutomatica => _estado == EstadoGrabacion.pausadoAutomatico;
+  bool get pausaAutomaticaPorVelocidad => _pausaAutomaticaPorVelocidad;
+  bool get avisoInmovilidad => _avisoInmovilidad;
+  bool get avisoVelocidadImposible => _avisoVelocidadImposible;
   DateTime? get inicio => _inicio;
   Sesion? get borrador => _borrador;
   Sesion? get ultimaSesion => _ultimaSesion;
@@ -202,6 +221,14 @@ class GrabacionController extends ChangeNotifier {
     _duracionAcumulada = Duration.zero;
     _segmentoActual = 0;
     _perfilActivo = _perfilGps();
+    _modoActivo = _modoActuacionFn();
+    _detector = _crearDetector();
+    _bufferPausa.clear();
+    _pausaInhibida = false;
+    _avisoInmovilidad = false;
+    _avisoVelocidadImposible = false;
+    _pausaAutomaticaPorVelocidad = false;
+    _ultimoEstadoNotificacion = null;
     _puntos.clear();
     _acumulador.reiniciar();
     _acumulador.filtro = _filtroActivo;
@@ -212,6 +239,7 @@ class GrabacionController extends ChangeNotifier {
     _sinSenal = true;
     _estado = EstadoGrabacion.grabando;
     await notificacion?.iniciar();
+    _ultimoEstadoNotificacion = EstadoNotificacionRuta.grabando;
     _iniciarTemporizador();
     try {
       _suscribir();
@@ -226,7 +254,11 @@ class GrabacionController extends ChangeNotifier {
   }
 
   Future<void> pausar() async {
-    if (_estado != EstadoGrabacion.grabando) return;
+    if (_estado != EstadoGrabacion.grabando &&
+        _estado != EstadoGrabacion.pausadoAutomatico) {
+      return;
+    }
+    _bufferPausa.clear();
     _cerrarTramo();
     _temporizador?.cancel();
     _temporizador = null;
@@ -235,11 +267,15 @@ class GrabacionController extends ChangeNotifier {
     _sinSenal = false;
     _estado = EstadoGrabacion.pausado;
     notifyListeners();
-    await notificacion?.actualizar(pausado: true);
+    await _actualizarNotificacion();
     await _guardarBorrador();
   }
 
   Future<void> reanudar() async {
+    if (_estado == EstadoGrabacion.pausadoAutomatico) {
+      await _reanudarDesdePausaAutomatica(automatica: false);
+      return;
+    }
     if (_estado != EstadoGrabacion.pausado &&
         _estado != EstadoGrabacion.error) {
       return;
@@ -263,10 +299,13 @@ class GrabacionController extends ChangeNotifier {
     }
     _abrirTramo();
     _segmentoActual += 1;
+    _detector ??= _crearDetector();
+    _detector!.reiniciar();
     _iniciarCalentamiento();
     _sinSenal = true;
     _estado = EstadoGrabacion.grabando;
     await notificacion?.iniciar();
+    _ultimoEstadoNotificacion = EstadoNotificacionRuta.grabando;
     _iniciarTemporizador();
     try {
       _suscribir();
@@ -283,6 +322,7 @@ class GrabacionController extends ChangeNotifier {
   Future<Sesion?> finalizar() async {
     if (_estado != EstadoGrabacion.grabando &&
         _estado != EstadoGrabacion.pausado &&
+        _estado != EstadoGrabacion.pausadoAutomatico &&
         _estado != EstadoGrabacion.error) {
       return null;
     }
@@ -293,6 +333,7 @@ class GrabacionController extends ChangeNotifier {
     _temporizador = null;
     await _suscripcion?.cancel();
     _suscripcion = null;
+    _bufferPausa.clear();
     _cerrarTramo();
 
     if (_puntos.isEmpty || _inicio == null) {
@@ -359,6 +400,13 @@ class GrabacionController extends ChangeNotifier {
         ? 0
         : borrador.puntos.last.segmento;
     _perfilActivo = _perfilGps();
+    _modoActivo = _modoActuacionFn();
+    _detector = _crearDetector();
+    _bufferPausa.clear();
+    _pausaInhibida = false;
+    _avisoInmovilidad = false;
+    _avisoVelocidadImposible = false;
+    _pausaAutomaticaPorVelocidad = false;
     _acumulador.reiniciar();
     _acumulador.filtro = _filtroActivo;
     for (final punto in borrador.puntos) {
@@ -402,10 +450,15 @@ class GrabacionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _suscribir() {
+  DetectorActuacionGrabacion _crearDetector() => DetectorActuacionGrabacion(
+    actividad: _actividad,
+    precisionMaxima: _perfilActivo.precisionMaxima,
+  );
+
+  void _suscribir([PerfilGps? perfil, bool altaPrecision = false]) {
     _suscripcion?.cancel();
     _suscripcion = ubicacion
-        .posiciones(_perfilActivo)
+        .posiciones(perfil ?? _perfilActivo, altaPrecision: altaPrecision)
         .listen(
           _alRecibirPunto,
           onError: _alErrorUbicacion,
@@ -414,9 +467,13 @@ class GrabacionController extends ChangeNotifier {
   }
 
   void _alRecibirPunto(PuntoGps posicion) {
-    if (_estado != EstadoGrabacion.grabando) return;
+    if (_estado != EstadoGrabacion.grabando &&
+        _estado != EstadoGrabacion.pausadoAutomatico) {
+      return;
+    }
     _ultimaPosicion = posicion;
     if (!_pasaCalentamiento(posicion)) return;
+    final enPausaAutomatica = _estado == EstadoGrabacion.pausadoAutomatico;
     final punto = PuntoRuta(
       latitud: posicion.latitud,
       longitud: posicion.longitud,
@@ -425,18 +482,194 @@ class GrabacionController extends ChangeNotifier {
       precision: posicion.precision,
       velocidad: posicion.velocidad,
       rumbo: posicion.rumbo,
-      segmento: _segmentoActual,
+      segmento: enPausaAutomatica ? _segmentoActual + 1 : _segmentoActual,
     );
+    ClasificacionMovimiento? clasificacion;
+    if (_modoActivo != ModoActuacionGrabacion.noHacerNada) {
+      _detector ??= _crearDetector();
+      clasificacion = _detector!.agregar(punto);
+    }
+    if (enPausaAutomatica) {
+      _alRecibirEnPausaAutomatica(punto, clasificacion);
+      return;
+    }
+    if (clasificacion == ClasificacionMovimiento.plausible) {
+      _pausaInhibida = false;
+    }
+    if (_modoActivo == ModoActuacionGrabacion.automatico &&
+        clasificacion == ClasificacionMovimiento.velocidadImposible &&
+        _detector!.pausaPorImposible) {
+      _ultimoPuntoRecibido = _ahora();
+      _sinSenal = false;
+      unawaited(
+        _entrarPausaAutomatica(
+          hasta: _detector!.inicioPausaPorImposible ?? punto.tiempo,
+          porVelocidad: true,
+        ),
+      );
+      return;
+    }
     final anterior = _puntos.isEmpty || _puntos.last.segmento != _segmentoActual
         ? null
         : _puntos.last;
-    if (!puntoAceptable(anterior, punto, filtro: _filtroActivo)) return;
+    if (!puntoAceptable(anterior, punto, filtro: _filtroActivo)) {
+      _actualizarAvisos();
+      return;
+    }
     _puntos.add(punto);
     _acumulador.agregar(punto);
     _ultimoPuntoRecibido = _ahora();
     _sinSenal = false;
+    if (_modoActivo == ModoActuacionGrabacion.automatico &&
+        !_pausaInhibida &&
+        _detector!.pausaPorInmovilidad) {
+      unawaited(
+        _entrarPausaAutomatica(
+          hasta: _detector!.inicioPausaPorInmovilidad ?? punto.tiempo,
+          porVelocidad: false,
+        ),
+      );
+    } else {
+      _actualizarAvisos();
+    }
     _talVezAutoguardar();
     notifyListeners();
+  }
+
+  void _alRecibirEnPausaAutomatica(
+    PuntoRuta punto,
+    ClasificacionMovimiento? clasificacion,
+  ) {
+    _ultimoPuntoRecibido = _ahora();
+    _sinSenal = false;
+    switch (clasificacion) {
+      case ClasificacionMovimiento.plausible:
+        _bufferPausa.add(punto);
+      case ClasificacionMovimiento.inmovilidad:
+      case ClasificacionMovimiento.velocidadImposible:
+        _bufferPausa.clear();
+      case ClasificacionMovimiento.desconocida:
+      case null:
+        break;
+    }
+    if (_detector!.reanudacionLista) {
+      unawaited(_reanudarDesdePausaAutomatica(automatica: true));
+    }
+    notifyListeners();
+  }
+
+  Future<void> _entrarPausaAutomatica({
+    required DateTime hasta,
+    required bool porVelocidad,
+  }) async {
+    if (_estado != EstadoGrabacion.grabando) return;
+    _bufferPausa.clear();
+    if (porVelocidad) {
+      _puntos.removeWhere((punto) => !punto.tiempo.isBefore(hasta));
+      _acumulador.reiniciar();
+      _acumulador.filtro = _filtroActivo;
+      for (final punto in _puntos) {
+        _acumulador.agregar(punto);
+      }
+    }
+    _cerrarTramo(hasta);
+    _estado = EstadoGrabacion.pausadoAutomatico;
+    _pausaAutomaticaPorVelocidad = porVelocidad;
+    _avisoInmovilidad = false;
+    _avisoVelocidadImposible = false;
+    _detector?.reiniciarRachas();
+    _sinSenal = false;
+    _suscribir(PerfilGps.ahorro, true);
+    await _actualizarNotificacion();
+    await _guardarBorrador();
+    notifyListeners();
+  }
+
+  Future<void> _reanudarDesdePausaAutomatica({required bool automatica}) async {
+    if (_estado != EstadoGrabacion.pausadoAutomatico) return;
+    if (automatica) {
+      if (_bufferPausa.isEmpty) return;
+      _segmentoActual += 1;
+      _abrirTramo(_bufferPausa.first.tiempo);
+      for (final buffered in _bufferPausa) {
+        final punto = PuntoRuta(
+          latitud: buffered.latitud,
+          longitud: buffered.longitud,
+          tiempo: buffered.tiempo,
+          altitud: buffered.altitud,
+          precision: buffered.precision,
+          velocidad: buffered.velocidad,
+          rumbo: buffered.rumbo,
+          segmento: _segmentoActual,
+        );
+        _puntos.add(punto);
+        _acumulador.agregar(punto);
+      }
+      _bufferPausa.clear();
+      _detector?.iniciarSegmento(_puntos.last);
+    } else {
+      _bufferPausa.clear();
+      _segmentoActual += 1;
+      _abrirTramo();
+      _detector?.reiniciar();
+      _pausaInhibida = true;
+      _iniciarCalentamiento();
+    }
+    _estado = EstadoGrabacion.grabando;
+    _pausaAutomaticaPorVelocidad = false;
+    _sinSenal = false;
+    _suscribir();
+    await _actualizarNotificacion();
+    await _guardarBorrador();
+    notifyListeners();
+  }
+
+  void _actualizarAvisos() {
+    if (_modoActivo != ModoActuacionGrabacion.avisar || _detector == null) {
+      return;
+    }
+    final inmovilidad = _detector!.pausaPorInmovilidad;
+    final velocidad = _detector!.pausaPorImposible;
+    if (inmovilidad == _avisoInmovilidad &&
+        velocidad == _avisoVelocidadImposible) {
+      return;
+    }
+    _avisoInmovilidad = inmovilidad;
+    _avisoVelocidadImposible = velocidad;
+    unawaited(_actualizarNotificacion());
+  }
+
+  EstadoNotificacionRuta _estadoNotificacionActual() {
+    switch (_estado) {
+      case EstadoGrabacion.grabando:
+        if (_avisoVelocidadImposible) {
+          return EstadoNotificacionRuta.avisoVelocidadImposible;
+        }
+        if (_avisoInmovilidad) {
+          return EstadoNotificacionRuta.avisoInmovilidad;
+        }
+        return EstadoNotificacionRuta.grabando;
+      case EstadoGrabacion.pausado:
+        return EstadoNotificacionRuta.pausaManual;
+      case EstadoGrabacion.pausadoAutomatico:
+        return _pausaAutomaticaPorVelocidad
+            ? EstadoNotificacionRuta.pausaAutomaticaVelocidad
+            : EstadoNotificacionRuta.pausaAutomaticaInmovilidad;
+      case EstadoGrabacion.inactivo:
+      case EstadoGrabacion.iniciando:
+      case EstadoGrabacion.guardando:
+      case EstadoGrabacion.error:
+        return EstadoNotificacionRuta.grabando;
+    }
+  }
+
+  Future<void> _actualizarNotificacion() async {
+    final servicio = notificacion;
+    if (servicio == null) return;
+    final estado = _estadoNotificacionActual();
+    if (estado == _ultimoEstadoNotificacion) return;
+    _ultimoEstadoNotificacion = estado;
+    await servicio.actualizar(estado);
   }
 
   void _iniciarCalentamiento() {
@@ -465,7 +698,11 @@ class GrabacionController extends ChangeNotifier {
   }
 
   void _alErrorUbicacion(Object error) {
-    if (_estado != EstadoGrabacion.grabando) return;
+    if (_estado != EstadoGrabacion.grabando &&
+        _estado != EstadoGrabacion.pausadoAutomatico) {
+      return;
+    }
+    _bufferPausa.clear();
     _cerrarTramo();
     _temporizador?.cancel();
     _temporizador = null;
@@ -488,7 +725,31 @@ class GrabacionController extends ChangeNotifier {
       if (sinSenal != _sinSenal) {
         _sinSenal = sinSenal;
       }
-      notifyListeners();
+      if (_modoActivo != ModoActuacionGrabacion.noHacerNada) {
+        _detector ??= _crearDetector();
+        _detector!.evaluar(_ahora());
+        if (_modoActivo == ModoActuacionGrabacion.automatico &&
+            !_pausaInhibida) {
+          if (_detector!.pausaPorImposible) {
+            unawaited(
+              _entrarPausaAutomatica(
+                hasta: _detector!.inicioPausaPorImposible ?? _ahora(),
+                porVelocidad: true,
+              ),
+            );
+          } else if (_detector!.pausaPorInmovilidad) {
+            unawaited(
+              _entrarPausaAutomatica(
+                hasta: _detector!.inicioPausaPorInmovilidad ?? _ahora(),
+                porVelocidad: false,
+              ),
+            );
+          }
+        } else if (_modoActivo == ModoActuacionGrabacion.avisar) {
+          _actualizarAvisos();
+        }
+      }
+      if (_estado == EstadoGrabacion.grabando) notifyListeners();
     });
   }
 
@@ -531,17 +792,17 @@ class GrabacionController extends ChangeNotifier {
     }
   }
 
-  void _cerrarTramo() {
+  void _cerrarTramo([DateTime? hasta]) {
     if (_inicioTramo == null) return;
-    final tramo = _ahora().difference(_inicioTramo!);
+    final tramo = (hasta ?? _ahora()).difference(_inicioTramo!);
     if (!tramo.isNegative) {
       _duracionAcumulada += tramo;
     }
     _inicioTramo = null;
   }
 
-  void _abrirTramo() {
-    _inicioTramo = _ahora();
+  void _abrirTramo([DateTime? en]) {
+    _inicioTramo = en ?? _ahora();
   }
 
   void _resetear() {
@@ -554,6 +815,13 @@ class GrabacionController extends ChangeNotifier {
     _calentando = false;
     _inicioCalentamiento = null;
     _puntosBuenos = 0;
+    _detector = null;
+    _bufferPausa.clear();
+    _pausaInhibida = false;
+    _avisoInmovilidad = false;
+    _avisoVelocidadImposible = false;
+    _pausaAutomaticaPorVelocidad = false;
+    _ultimoEstadoNotificacion = null;
     _puntos.clear();
     _acumulador.reiniciar();
     _ultimaPosicion = null;
@@ -585,6 +853,7 @@ class GrabacionController extends ChangeNotifier {
     _suscripcion?.cancel();
     if (_estado == EstadoGrabacion.grabando ||
         _estado == EstadoGrabacion.pausado ||
+        _estado == EstadoGrabacion.pausadoAutomatico ||
         _estado == EstadoGrabacion.error) {
       unawaited(notificacion?.detener());
     }

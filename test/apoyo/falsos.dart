@@ -115,7 +115,7 @@ class ServicioUbicacionFalso implements ServicioUbicacion {
   Future<PuntoGps?> posicionActual() async => null;
 
   @override
-  Stream<PuntoGps> posiciones(PerfilGps perfil) {
+  Stream<PuntoGps> posiciones(PerfilGps perfil, {bool altaPrecision = false}) {
     perfiles.add(perfil);
     return _posiciones.stream;
   }
@@ -282,7 +282,13 @@ class ServicioNotificacionRutaFalso implements ServicioNotificacionRuta {
   int inicios = 0;
   int actualizaciones = 0;
   int detenciones = 0;
-  bool? ultimoPausado;
+  EstadoNotificacionRuta? ultimoEstado;
+
+  bool? get ultimoPausado => ultimoEstado == null
+      ? null
+      : ultimoEstado == EstadoNotificacionRuta.pausaManual ||
+            ultimoEstado == EstadoNotificacionRuta.pausaAutomaticaInmovilidad ||
+            ultimoEstado == EstadoNotificacionRuta.pausaAutomaticaVelocidad;
 
   @override
   Stream<AccionNotificacion> get acciones => _acciones.stream;
@@ -293,9 +299,9 @@ class ServicioNotificacionRutaFalso implements ServicioNotificacionRuta {
   }
 
   @override
-  Future<void> actualizar({required bool pausado}) async {
+  Future<void> actualizar(EstadoNotificacionRuta estado) async {
     actualizaciones += 1;
-    ultimoPausado = pausado;
+    ultimoEstado = estado;
   }
 
   @override

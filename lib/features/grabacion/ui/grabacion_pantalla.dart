@@ -29,6 +29,7 @@ class GrabacionPantalla extends StatelessWidget {
     }
     final enCurso =
         controlador.tienePuntos ||
+        controlador.estado == EstadoGrabacion.pausadoAutomatico ||
         controlador.estado == EstadoGrabacion.grabando ||
         controlador.estado == EstadoGrabacion.pausado ||
         controlador.estado == EstadoGrabacion.error;
@@ -145,9 +146,13 @@ class _EnCurso extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final actividad = controlador.actividad;
-    final enPausa = controlador.estado == EstadoGrabacion.pausado;
+    final enPausa =
+        controlador.estado == EstadoGrabacion.pausado ||
+        controlador.enPausaAutomatica;
     final conError = controlador.estado == EstadoGrabacion.error;
-    final estadoTexto = enPausa
+    final estadoTexto = controlador.enPausaAutomatica
+        ? 'Pausa automática'
+        : enPausa
         ? 'En pausa'
         : conError
         ? 'Grabación detenida'
@@ -237,13 +242,42 @@ class _EnCurso extends StatelessWidget {
                 'imprecisas.',
           ),
         ],
-        if (enPausa) ...[
+        if (controlador.enPausaAutomatica) ...[
+          const SizedBox(height: 12),
+          _Banda(
+            icono: Icons.pause_circle_outline,
+            texto: controlador.pausaAutomaticaPorVelocidad
+                ? 'Pausa automática: velocidad imposible para esta actividad. '
+                      'El tiempo y la distancia no avanzan y se reanudará si '
+                      'vuelves a moverte a ritmo de la actividad.'
+                : 'Pausa automática: sin movimiento. El tiempo y la distancia '
+                      'no avanzan y se reanudará sola al moverte.',
+          ),
+        ] else if (enPausa) ...[
           const SizedBox(height: 12),
           _Banda(
             icono: Icons.pause,
             texto:
                 'La grabación está en pausa. El tiempo y la distancia no '
                 'avanzan.',
+          ),
+        ],
+        if (!enPausa && controlador.avisoInmovilidad) ...[
+          const SizedBox(height: 12),
+          _Banda(
+            icono: Icons.pause_circle_outline,
+            texto:
+                'Sin movimiento y la grabación sigue activa. Puedes pausar '
+                'o finalizar cuando quieras.',
+          ),
+        ],
+        if (!enPausa && controlador.avisoVelocidadImposible) ...[
+          const SizedBox(height: 12),
+          _Banda(
+            icono: Icons.speed,
+            texto:
+                'Velocidad imposible para esta actividad y la grabación '
+                'sigue activa.',
           ),
         ],
         if (controlador.avisoNotificaciones) ...[

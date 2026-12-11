@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tolochatracks/app/theme/app_theme.dart';
 import 'package:tolochatracks/core/models/actividad.dart';
 import 'package:tolochatracks/core/models/configuracion_parciales.dart';
+import 'package:tolochatracks/core/models/modo_actuacion_grabacion.dart';
 import 'package:tolochatracks/features/configuracion/data/configuracion_repositorio.dart';
 import 'package:tolochatracks/features/configuracion/ui/configuracion_controller.dart';
 import 'package:tolochatracks/features/configuracion/ui/configuracion_pantalla.dart';
@@ -138,5 +139,55 @@ void main() {
           .selected,
       isTrue,
     );
+  });
+
+  testWidgets('el modo de actuación por defecto es Automático y persiste', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final controlador = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: ServicioExportacionFalso(),
+    );
+    addTearDown(controlador.dispose);
+    await controlador.cargar();
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 2400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.oscuro,
+        home: ChangeNotifierProvider<ConfiguracionController>.value(
+          value: controlador,
+          child: const Scaffold(body: ConfiguracionPantalla()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final avisar = find.text('Avisar');
+    await tester.ensureVisible(avisar);
+    expect(
+      find.textContaining('no se puede distinguir un coche'),
+      findsWidgets,
+    );
+    expect(
+      tester
+          .widget<SegmentedButton<ModoActuacionGrabacion>>(
+            find.byType(SegmentedButton<ModoActuacionGrabacion>),
+          )
+          .selected,
+      {ModoActuacionGrabacion.automatico},
+    );
+
+    await tester.tap(avisar);
+    await tester.pumpAndSettle();
+    expect(controlador.modoActuacion, ModoActuacionGrabacion.avisar);
+
+    final recargado = await ConfiguracionRepositorio().cargar();
+    expect(recargado.modoActuacion, ModoActuacionGrabacion.avisar);
   });
 }

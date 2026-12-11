@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/actividad.dart';
 import '../../../core/models/configuracion_parciales.dart';
+import '../../../core/models/modo_actuacion_grabacion.dart';
 import '../../../core/models/perfil_gps.dart';
 import '../../../core/models/proveedor_mapas.dart';
 import '../../../core/servicios/exportacion.dart';
@@ -29,6 +30,7 @@ class ConfiguracionController extends ChangeNotifier {
   bool get tieneDirectorio => _ajustes.directorioExportacionUri != null;
   String? get ultimoError => _ultimoError;
   bool get comprobarActualizaciones => _ajustes.comprobarActualizaciones;
+  ModoActuacionGrabacion get modoActuacion => _ajustes.modoActuacion;
   DateTime? get ultimaComprobacionActualizacion =>
       _ajustes.ultimaComprobacionActualizacion;
   String? get versionActualizacionDescartada =>
@@ -104,6 +106,13 @@ class ConfiguracionController extends ChangeNotifier {
   Future<void> quitarDirectorioExportacion() async {
     _ajustes = _ajustes.copyWith(limpiarDirectorio: true);
     _ultimoError = null;
+    notifyListeners();
+    await repositorio.guardar(_ajustes);
+  }
+
+  Future<void> cambiarModoActuacion(ModoActuacionGrabacion modo) async {
+    if (_ajustes.modoActuacion == modo) return;
+    _ajustes = _ajustes.copyWith(modoActuacion: modo);
     notifyListeners();
     await repositorio.guardar(_ajustes);
   }
