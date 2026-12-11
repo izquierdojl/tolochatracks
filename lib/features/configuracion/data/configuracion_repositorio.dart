@@ -15,6 +15,9 @@ class Ajustes {
     this.actividadPorDefecto = Actividad.correr,
     this.directorioExportacionUri,
     this.directorioExportacionNombre,
+    this.comprobarActualizaciones = true,
+    this.ultimaComprobacionActualizacion,
+    this.versionActualizacionDescartada,
   });
 
   final ThemeMode tema;
@@ -24,6 +27,9 @@ class Ajustes {
   final Actividad actividadPorDefecto;
   final String? directorioExportacionUri;
   final String? directorioExportacionNombre;
+  final bool comprobarActualizaciones;
+  final DateTime? ultimaComprobacionActualizacion;
+  final String? versionActualizacionDescartada;
 
   Ajustes copyWith({
     ThemeMode? tema,
@@ -34,6 +40,9 @@ class Ajustes {
     String? directorioExportacionUri,
     String? directorioExportacionNombre,
     bool limpiarDirectorio = false,
+    bool? comprobarActualizaciones,
+    DateTime? ultimaComprobacionActualizacion,
+    String? versionActualizacionDescartada,
   }) => Ajustes(
     tema: tema ?? this.tema,
     proveedorMapas: proveedorMapas ?? this.proveedorMapas,
@@ -46,6 +55,12 @@ class Ajustes {
     directorioExportacionNombre: limpiarDirectorio
         ? null
         : directorioExportacionNombre ?? this.directorioExportacionNombre,
+    comprobarActualizaciones:
+        comprobarActualizaciones ?? this.comprobarActualizaciones,
+    ultimaComprobacionActualizacion:
+        ultimaComprobacionActualizacion ?? this.ultimaComprobacionActualizacion,
+    versionActualizacionDescartada:
+        versionActualizacionDescartada ?? this.versionActualizacionDescartada,
   );
 }
 
@@ -58,6 +73,9 @@ class ConfiguracionRepositorio {
   static const claveActividadPorDefecto = 'config.actividad.defecto';
   static const claveDirectorioUri = 'config.directorioExportacion.uri';
   static const claveDirectorioNombre = 'config.directorioExportacion.nombre';
+  static const claveComprobarActualizaciones = 'config.actualizaciones.auto';
+  static const claveUltimaComprobacion = 'config.actualizaciones.ultima';
+  static const claveVersionDescartada = 'config.actualizaciones.descartada';
 
   Future<Ajustes> cargar() async {
     final prefs = await SharedPreferences.getInstance();
@@ -76,6 +94,18 @@ class ConfiguracionRepositorio {
       directorioExportacionNombre: prefs.get(claveDirectorioNombre) is String
           ? prefs.get(claveDirectorioNombre) as String
           : null,
+      comprobarActualizaciones: prefs.get(claveComprobarActualizaciones) is bool
+          ? prefs.get(claveComprobarActualizaciones) as bool
+          : true,
+      ultimaComprobacionActualizacion: prefs.get(claveUltimaComprobacion) is int
+          ? DateTime.fromMillisecondsSinceEpoch(
+              prefs.get(claveUltimaComprobacion) as int,
+            )
+          : null,
+      versionActualizacionDescartada:
+          prefs.get(claveVersionDescartada) is String
+          ? prefs.get(claveVersionDescartada) as String
+          : null,
     );
   }
 
@@ -90,6 +120,25 @@ class ConfiguracionRepositorio {
       claveActividadPorDefecto,
       ajustes.actividadPorDefecto.clave,
     );
+    await prefs.setBool(
+      claveComprobarActualizaciones,
+      ajustes.comprobarActualizaciones,
+    );
+    final ultima = ajustes.ultimaComprobacionActualizacion;
+    if (ultima == null) {
+      await prefs.remove(claveUltimaComprobacion);
+    } else {
+      await prefs.setInt(
+        claveUltimaComprobacion,
+        ultima.millisecondsSinceEpoch,
+      );
+    }
+    final descartada = ajustes.versionActualizacionDescartada;
+    if (descartada == null || descartada.isEmpty) {
+      await prefs.remove(claveVersionDescartada);
+    } else {
+      await prefs.setString(claveVersionDescartada, descartada);
+    }
     final uri = ajustes.directorioExportacionUri;
     final nombre = ajustes.directorioExportacionNombre;
     if (uri == null || uri.isEmpty) {

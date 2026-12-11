@@ -62,8 +62,12 @@ decisión explícita del usuario y actualización de este documento.
 
 - Las rutas son datos personales: **se quedan en el dispositivo** salvo que el usuario
   exporte una sesión. No hay cuentas, telemetría ni subida a servidores propios.
-- Un único punto habla con servicios externos: el proveedor de teselas del mapa elegido.
-  La app no descarga mapas en bloque ni hace peticiones en segundo plano.
+- Dos únicos puntos hablan con servicios externos: el proveedor de teselas del mapa
+  elegido y, solo al abrir la app y como mucho una vez al día si no se desactiva en
+  Ajustes, la API pública de GitHub para consultar la última versión (sin enviar datos
+  personales). La descarga del APK de una actualización solo empieza cuando el usuario
+  acepta actualizar. La app no descarga mapas en bloque ni hace peticiones en segundo
+  plano con la app cerrada.
 - Atribución obligatoria y visible en el mapa y en Acerca de: «© OpenStreetMap
   contributors» (ODbL) y el proveedor de teselas correspondiente. OpenTopoMap y CyclOSM
   se atribuyen igualmente.
@@ -76,7 +80,10 @@ decisión explícita del usuario y actualización de este documento.
   (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`), notificaciones
   (`POST_NOTIFICATIONS`), `WAKE_LOCK` para el servicio en primer plano, exención de
   optimización de batería (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, solo para pedirla desde
-  Ajustes) e INTERNET para las teselas. Nada más. No se pide ubicación en segundo plano:
+  Ajustes), INTERNET para las teselas y la consulta/descarga de actualizaciones, y
+  `REQUEST_INSTALL_PACKAGES` (solo para abrir el instalador del sistema al actualizar
+  desde GitHub Releases; Android pide concederlo una sola vez). Nada más. No se pide
+  ubicación en segundo plano:
   el servicio en primer plano de tipo `location` mantiene la captura.
 - El permiso de ubicación se pide **solo al iniciar la primera grabación**; si se deniega,
   se explica en español y se ofrece abrir los ajustes.
@@ -191,7 +198,8 @@ decisión explícita del usuario y actualización de este documento.
 
 Capacidades entregadas: grabación GPS con borrador, historial y detalle, estadísticas con
 gráficos y parciales, mapas libres configurables, exportación GPX/JSON, tema y ajustes,
-Acerca de, CI/CD y releases APK.
+Acerca de, CI/CD y releases APK, y aviso y actualización desde GitHub Releases con
+descarga dentro de la app.
 
 Siguientes pasos posibles (cada uno como change nuevo): importar GPX, compartir con el
 share sheet, mapas offline, pausa automática, solicitud de ubicación en segundo plano si

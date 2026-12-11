@@ -206,6 +206,56 @@ void main() {
     expect(segundo.actividadPorDefecto, Actividad.bicicleta);
   });
 
+  test(
+    'la comprobación de actualizaciones viene activada y se persiste',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final servicio = ServicioExportacionFalso();
+      final primero = ConfiguracionController(
+        repositorio: ConfiguracionRepositorio(),
+        exportacion: servicio,
+      );
+      addTearDown(primero.dispose);
+      await primero.cargar();
+      expect(primero.comprobarActualizaciones, isTrue);
+      await primero.cambiarComprobacionActualizaciones(false);
+      await primero.registrarComprobacionActualizacion(
+        DateTime.fromMillisecondsSinceEpoch(1700000000000),
+      );
+      await primero.descartarVersionActualizacion('v0.11.0');
+
+      final segundo = ConfiguracionController(
+        repositorio: ConfiguracionRepositorio(),
+        exportacion: servicio,
+      );
+      addTearDown(segundo.dispose);
+      await segundo.cargar();
+      expect(segundo.comprobarActualizaciones, isFalse);
+      expect(
+        segundo.ultimaComprobacionActualizacion?.millisecondsSinceEpoch,
+        1700000000000,
+      );
+      expect(segundo.versionActualizacionDescartada, 'v0.11.0');
+    },
+  );
+
+  test('un valor inválido de actualización cae a activada', () async {
+    SharedPreferences.setMockInitialValues({
+      ConfiguracionRepositorio.claveComprobarActualizaciones: 'si',
+      ConfiguracionRepositorio.claveUltimaComprobacion: 'ayer',
+      ConfiguracionRepositorio.claveVersionDescartada: 7,
+    });
+    final controlador = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: ServicioExportacionFalso(),
+    );
+    addTearDown(controlador.dispose);
+    await controlador.cargar();
+    expect(controlador.comprobarActualizaciones, isTrue);
+    expect(controlador.ultimaComprobacionActualizacion, isNull);
+    expect(controlador.versionActualizacionDescartada, isNull);
+  });
+
   test('una actividad por defecto inválida cae a Correr', () async {
     SharedPreferences.setMockInitialValues({
       ConfiguracionRepositorio.claveActividadPorDefecto: 'natacion',

@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:tolochatracks/core/data/repositorio_sesiones.dart';
 import 'package:tolochatracks/core/models/perfil_gps.dart';
 import 'package:tolochatracks/core/models/sesion.dart';
+import 'package:tolochatracks/core/models/version_release.dart';
+import 'package:tolochatracks/core/servicios/actualizaciones.dart';
 import 'package:tolochatracks/core/servicios/compartir.dart';
 import 'package:tolochatracks/core/servicios/exportacion.dart';
+import 'package:tolochatracks/core/servicios/instalador.dart';
 import 'package:tolochatracks/core/servicios/notificacion_ruta.dart';
 import 'package:tolochatracks/core/servicios/ubicacion.dart';
 
@@ -185,6 +189,77 @@ class ServicioExportacionFalso implements ServicioExportacion {
       noEncontrados: noEncontrados,
       errores: [...erroresBorrado],
     );
+  }
+}
+
+VersionRelease releaseDePrueba({String version = '0.11.0'}) => VersionRelease(
+  etiqueta: 'v$version',
+  version: version,
+  urlApk:
+      'https://github.com/izquierdojl/tolochatracks/releases/download/v$version/tolochatracks.apk',
+  tamanoBytes: 55882184,
+  digest: 'sha256:abc123',
+);
+
+class ServicioActualizacionesFalso implements ServicioActualizaciones {
+  ServicioActualizacionesFalso({this.release});
+
+  VersionRelease? release;
+  int consultas = 0;
+  int descargas = 0;
+  bool digestValido = true;
+  bool fallarDescarga = false;
+  Completer<void>? esperaDescarga;
+  final List<File> archivosDescargados = [];
+
+  @override
+  Future<VersionRelease?> obtenerUltimaRelease() async {
+    consultas += 1;
+    return release;
+  }
+
+  @override
+  Future<File> descargarApk(
+    VersionRelease release, {
+    ProgresoDescarga? progreso,
+    bool Function()? cancelado,
+  }) async {
+    descargas += 1;
+    progreso?.call(50, 100);
+    if (esperaDescarga != null) await esperaDescarga!.future;
+    if (cancelado?.call() ?? false) {
+      throw const DescargaCanceladaException();
+    }
+    if (!digestValido) throw const DescargaInvalidaException();
+    if (fallarDescarga) throw const DescargaFallidaException();
+    final archivo = File(
+      '${Directory.systemTemp.path}/tolochatracks_actualizacion_falsa.apk',
+    );
+    await archivo.writeAsBytes(const [1, 2, 3]);
+    archivosDescargados.add(archivo);
+    progreso?.call(100, 100);
+    return archivo;
+  }
+}
+
+class ServicioInstaladorFalso implements ServicioInstalador {
+  bool puede = true;
+  bool abrirResultado = true;
+  int permisosPedidos = 0;
+  final List<String> instaladoresAbiertos = [];
+
+  @override
+  Future<bool> puedeInstalar() async => puede;
+
+  @override
+  Future<void> pedirPermisoInstalacion() async {
+    permisosPedidos += 1;
+  }
+
+  @override
+  Future<bool> abrirInstalador(String rutaArchivo) async {
+    instaladoresAbiertos.add(rutaArchivo);
+    return abrirResultado;
   }
 }
 

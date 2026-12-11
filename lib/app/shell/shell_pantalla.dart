@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/actualizaciones/ui/aviso_actualizacion.dart';
 import '../../features/configuracion/ui/configuracion_pantalla.dart';
+import '../../features/grabacion/ui/grabacion_controller.dart';
 import '../../features/grabacion/ui/grabacion_pantalla.dart';
 import '../../features/sesiones/ui/historial_pantalla.dart';
 import 'cabecera_tolocha.dart';
@@ -53,14 +55,29 @@ class _ShellPantallaState extends State<ShellPantalla> {
             seccion: shell.seccion,
             onSeleccionar: _seleccionar,
           ),
-          body: IndexedStack(
-            index: SeccionApp.values.indexOf(shell.seccion),
+          body: Column(
             children: [
-              for (final seccion in SeccionApp.values)
-                if (shell.visitada(seccion))
-                  _construir(seccion)
-                else
-                  const SizedBox.shrink(),
+              Consumer<GrabacionController>(
+                builder: (context, grabacion, _) => AvisoActualizacion(
+                  sesionActiva:
+                      grabacion.estado == EstadoGrabacion.iniciando ||
+                      grabacion.estado == EstadoGrabacion.grabando ||
+                      grabacion.estado == EstadoGrabacion.pausado ||
+                      grabacion.estado == EstadoGrabacion.guardando,
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: SeccionApp.values.indexOf(shell.seccion),
+                  children: [
+                    for (final seccion in SeccionApp.values)
+                      if (shell.visitada(seccion))
+                        _construir(seccion)
+                      else
+                        const SizedBox.shrink(),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
