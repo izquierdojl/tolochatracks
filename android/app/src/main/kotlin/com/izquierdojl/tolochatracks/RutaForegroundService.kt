@@ -23,10 +23,20 @@ class RutaForegroundService : Service() {
         const val ACCION_PAUSAR = "com.izquierdojl.tolochatracks.ruta.PAUSAR"
         const val ACCION_REANUDAR = "com.izquierdojl.tolochatracks.ruta.REANUDAR"
         const val ACCION_DETENER = "com.izquierdojl.tolochatracks.ruta.DETENER"
-        const val EXTRA_PAUSADO = "pausado"
+        const val EXTRA_ESTADO = "estado"
+        const val ESTADO_GRABANDO = "grabando"
+        const val ESTADO_PAUSA_MANUAL = "pausaManual"
+        const val ESTADO_PAUSA_AUTOMATICA_INMOVILIDAD = "pausaAutomaticaInmovilidad"
+        const val ESTADO_PAUSA_AUTOMATICA_VELOCIDAD = "pausaAutomaticaVelocidad"
+        const val ESTADO_AVISO_INMOVILIDAD = "avisoInmovilidad"
+        const val ESTADO_AVISO_VELOCIDAD = "avisoVelocidadImposible"
     }
 
-    private var pausado = false
+    private var estado = ESTADO_GRABANDO
+    private val pausado: Boolean
+        get() = estado == ESTADO_PAUSA_MANUAL ||
+            estado == ESTADO_PAUSA_AUTOMATICA_INMOVILIDAD ||
+            estado == ESTADO_PAUSA_AUTOMATICA_VELOCIDAD
     private var guardando = false
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -38,25 +48,25 @@ class RutaForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACCION_INICIAR -> {
-                pausado = false
+                estado = ESTADO_GRABANDO
                 guardando = false
                 iniciarPrimerPlano()
                 actualizarWakeLock()
             }
             ACCION_ACTUALIZAR -> {
-                pausado = intent.getBooleanExtra(EXTRA_PAUSADO, false)
+                estado = intent.getStringExtra(EXTRA_ESTADO) ?: ESTADO_GRABANDO
                 guardando = false
                 actualizarNotificacion()
                 actualizarWakeLock()
             }
             ACCION_PAUSAR -> {
-                pausado = true
+                estado = ESTADO_PAUSA_MANUAL
                 actualizarNotificacion()
                 actualizarWakeLock()
                 enviarAccion("pausar")
             }
             ACCION_REANUDAR -> {
-                pausado = false
+                estado = ESTADO_GRABANDO
                 actualizarNotificacion()
                 actualizarWakeLock()
                 enviarAccion("reanudar")
@@ -103,13 +113,29 @@ class RutaForegroundService : Service() {
         )
         val titulo = when {
             guardando -> "TolochaTracks · Guardando"
-            pausado -> "TolochaTracks · En pausa"
+            estado == ESTADO_PAUSA_MANUAL -> "TolochaTracks · En pausa"
+            estado == ESTADO_PAUSA_AUTOMATICA_INMOVILIDAD ||
+                estado == ESTADO_PAUSA_AUTOMATICA_VELOCIDAD ->
+                "TolochaTracks · Pausa automática"
             else -> "TolochaTracks · Grabando"
         }
-        val cuerpo = texto ?: when {
-            guardando -> "Guardando la ruta en el dispositivo"
-            pausado -> "La ruta está en pausa. Toca Reanudar para continuar."
-            else -> "Registrando tu ruta en segundo plano"
+        val cuerpo = texto ?: when (estado) {
+            ESTADO_PAUSA_MANUAL ->
+                "La ruta está en pausa. Toca Reanudar para continuar."
+            ESTADO_PAUSA_AUTOMATICA_INMOVILIDAD ->
+                "Sin movimiento: se reanudará sola al moverte."
+            ESTADO_PAUSA_AUTOMATICA_VELOCIDAD ->
+                "Velocidad imposible para esta actividad: en pausa."
+            ESTADO_AVISO_INMOVILIDAD ->
+                "Sin movimiento hace un rato, pero la grabación sigue."
+            ESTADO_AVISO_VELOCIDAD ->
+                "Velocidad imposible para esta actividad, pero la grabación sigue."
+            else ->
+                if (guardando) {
+                    "Guardando la ruta en el dispositivo"
+                } else {
+                    "Registrando tu ruta en segundo plano"
+                }
         }
         val builder = NotificationCompat.Builder(this, CANAL_ID)
             .setSmallIcon(R.drawable.ic_stat_tolochatracks)

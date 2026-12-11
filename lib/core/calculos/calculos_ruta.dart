@@ -77,6 +77,218 @@ class _DetectorMovimiento {
   }
 }
 
+enum ClasificacionMovimiento {
+  plausible,
+  inmovilidad,
+  velocidadImposible,
+  desconocida,
+}
+
+class DetectorActuacionGrabacion {
+  DetectorActuacionGrabacion({
+    required this.actividad,
+    this.precisionMaxima = 40,
+    this.pararTras = const Duration(seconds: 60),
+    this.sospechaTras = const Duration(seconds: 30),
+    this.reanudarTras = const Duration(seconds: 10),
+  });
+
+  final Actividad actividad;
+  final double precisionMaxima;
+  final Duration pararTras;
+  final Duration sospechaTras;
+  final Duration reanudarTras;
+
+  final List<PuntoRuta> _ventana = [];
+  PuntoRuta? _ultimo;
+  DateTime? _inicioGrabacion;
+  DateTime? _ultimoPlausible;
+  DateTime? _inicioInmovilidad;
+  DateTime? _inicioImposible;
+  DateTime? _inicioPlausible;
+  DateTime? _referencia;
+
+  ClasificacionMovimiento? ultimaClasificacion;
+
+  double get velocidadMaximaPlausible => actividad.velocidadMaximaPlausible;
+
+  bool get pausaPorInmovilidad =>
+      _inicioInmovilidad != null &&
+      _referencia != null &&
+      !_referencia!.isBefore(_inicioInmovilidad!.add(pararTras));
+
+  bool get pausaPorImposible =>
+      _inicioImposible != null &&
+      _referencia != null &&
+      !_referencia!.isBefore(_inicioImposible!.add(sospechaTras));
+
+  bool get reanudacionLista =>
+      _inicioPlausible != null &&
+      _referencia != null &&
+      !_referencia!.isBefore(_inicioPlausible!.add(reanudarTras));
+
+  DateTime? get inicioPausaPorInmovilidad => _inicioInmovilidad;
+
+  DateTime? get inicioPausaPorImposible => _inicioImposible;
+
+  DateTime? get inicioMovimientoPlausible => _inicioPlausible;
+
+  void reiniciar() {
+    _ventana.clear();
+    _ultimo = null;
+    _inicioGrabacion = null;
+    _ultimoPlausible = null;
+    _referencia = null;
+    ultimaClasificacion = null;
+    reiniciarRachas();
+  }
+
+  void reiniciarRachas() {
+    _inicioInmovilidad = null;
+    _inicioImposible = null;
+    _inicioPlausible = null;
+  }
+
+  void iniciarSegmento(PuntoRuta punto) {
+    _ventana
+      ..clear()
+      ..add(punto);
+    _ultimo = punto;
+    _inicioGrabacion = punto.tiempo;
+    _ultimoPlausible = null;
+    _referencia = punto.tiempo;
+    ultimaClasificacion = null;
+    reiniciarRachas();
+  }
+
+  ClasificacionMovimiento agregar(PuntoRuta punto) {
+    _referencia = punto.tiempo;
+    if (punto.precision != null && punto.precision! > precisionMaxima) {
+      final ultimoPlausible = _ultimoPlausible;
+      if (ultimoPlausible != null &&
+          punto.tiempo.difference(ultimoPlausible) >
+              const Duration(seconds: 20)) {
+        _inicioPlausible = null;
+      }
+      ultimaClasificacion = ClasificacionMovimiento.desconocida;
+      return ultimaClasificacion!;
+    }
+    final anterior = _ultimo;
+    if (anterior == null || punto.segmento != anterior.segmento) {
+      iniciarSegmento(punto);
+      ultimaClasificacion = ClasificacionMovimiento.desconocida;
+      return ultimaClasificacion!;
+    }
+    _ventana.add(punto);
+    while (_ventana.length > 2 &&
+        punto.tiempo.difference(_ventana.first.tiempo) > _ventanaMovimiento) {
+      _ventana.removeAt(0);
+    }
+    final clasificacion = _clasificar(anterior, punto);
+    _ultimo = punto;
+    ultimaClasificacion = clasificacion;
+    _actualizarRachas(punto, clasificacion);
+    return clasificacion;
+  }
+
+  void evaluar(DateTime ahora) {
+    _referencia = ahora;
+    final ultimoPlausible = _ultimoPlausible;
+    if (ultimoPlausible != null &&
+        ahora.difference(ultimoPlausible) >= pararTras) {
+      _inicioInmovilidad ??= ultimoPlausible;
+      _inicioPlausible = null;
+      return;
+    }
+    if (ultimoPlausible == null && _inicioInmovilidad == null) {
+      final ancla = _inicioGrabacion;
+      if (ancla != null && ahora.difference(ancla) >= pararTras) {
+        _inicioInmovilidad = ancla;
+      }
+    }
+  }
+
+  ClasificacionMovimiento _clasificar(PuntoRuta anterior, PuntoRuta punto) {
+    final segundos =
+        punto.tiempo.difference(anterior.tiempo).inMilliseconds / 1000.0;
+    if (segundos <= 0) return ClasificacionMovimiento.desconocida;
+    final neto = distanciaHaversine(_ventana.first, punto);
+    var recorrido = 0.0;
+    for (var i = 1; i < _ventana.length; i++) {
+      recorrido += distanciaHaversine(_ventana[i - 1], _ventana[i]);
+    }
+    final segundosVentana =
+        punto.tiempo.difference(_ventana.first.tiempo).inMilliseconds / 1000.0;
+    final derivadaVentana = segundosVentana > 0
+        ? neto / segundosVentana
+        : distanciaHaversine(anterior, punto) / segundos;
+    final reportada = punto.velocidad;
+    final netoConfirmado =
+        neto >= _desplazamientoNetoMinimoMetros &&
+        recorrido > 0 &&
+        neto / recorrido >= _relacionNetoRecorridoMinima;
+    final confirmado =
+        netoConfirmado ||
+        (reportada != null && reportada >= _velocidadMinimaMovimiento);
+    if (derivadaVentana > velocidadMaximaPlausible && confirmado) {
+      return ClasificacionMovimiento.velocidadImposible;
+    }
+    if (!confirmado) {
+      return ClasificacionMovimiento.inmovilidad;
+    }
+    if (reportada != null &&
+        reportada < _velocidadMinimaMovimiento &&
+        _derivadaReciente(punto) < _velocidadMinimaMovimiento) {
+      return ClasificacionMovimiento.inmovilidad;
+    }
+    return ClasificacionMovimiento.plausible;
+  }
+
+  double _derivadaReciente(PuntoRuta punto) {
+    PuntoRuta? ancla;
+    Duration? mejorDiferencia;
+    for (final candidato in _ventana) {
+      if (identical(candidato, punto)) continue;
+      final diferencia = punto.tiempo.difference(candidato.tiempo);
+      if (diferencia <= Duration.zero) continue;
+      final distanciaAlObjetivo = (diferencia - const Duration(seconds: 3))
+          .abs();
+      if (mejorDiferencia == null || distanciaAlObjetivo < mejorDiferencia) {
+        ancla = candidato;
+        mejorDiferencia = distanciaAlObjetivo;
+      }
+    }
+    if (ancla == null) return 0;
+    final segundos =
+        punto.tiempo.difference(ancla.tiempo).inMilliseconds / 1000.0;
+    if (segundos <= 0) return 0;
+    return distanciaHaversine(ancla, punto) / segundos;
+  }
+
+  void _actualizarRachas(
+    PuntoRuta punto,
+    ClasificacionMovimiento clasificacion,
+  ) {
+    switch (clasificacion) {
+      case ClasificacionMovimiento.plausible:
+        _inicioPlausible ??= punto.tiempo;
+        _ultimoPlausible = punto.tiempo;
+        _inicioInmovilidad = null;
+        _inicioImposible = null;
+      case ClasificacionMovimiento.inmovilidad:
+        _inicioPlausible = null;
+        _inicioImposible = null;
+        _inicioInmovilidad ??= _ultimoPlausible ?? punto.tiempo;
+      case ClasificacionMovimiento.velocidadImposible:
+        _inicioPlausible = null;
+        _inicioInmovilidad = null;
+        _inicioImposible ??= punto.tiempo;
+      case ClasificacionMovimiento.desconocida:
+        break;
+    }
+  }
+}
+
 class _PuntoVentana {
   const _PuntoVentana(this.tiempo, this.distancia);
 

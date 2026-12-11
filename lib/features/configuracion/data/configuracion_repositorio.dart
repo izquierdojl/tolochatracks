@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/models/actividad.dart';
 import '../../../core/models/configuracion_parciales.dart';
+import '../../../core/models/modo_actuacion_grabacion.dart';
 import '../../../core/models/perfil_gps.dart';
 import '../../../core/models/proveedor_mapas.dart';
 
@@ -16,6 +17,7 @@ class Ajustes {
     this.directorioExportacionUri,
     this.directorioExportacionNombre,
     this.comprobarActualizaciones = true,
+    this.modoActuacion = ModoActuacionGrabacion.automatico,
     this.ultimaComprobacionActualizacion,
     this.versionActualizacionDescartada,
   });
@@ -28,6 +30,7 @@ class Ajustes {
   final String? directorioExportacionUri;
   final String? directorioExportacionNombre;
   final bool comprobarActualizaciones;
+  final ModoActuacionGrabacion modoActuacion;
   final DateTime? ultimaComprobacionActualizacion;
   final String? versionActualizacionDescartada;
 
@@ -41,6 +44,7 @@ class Ajustes {
     String? directorioExportacionNombre,
     bool limpiarDirectorio = false,
     bool? comprobarActualizaciones,
+    ModoActuacionGrabacion? modoActuacion,
     DateTime? ultimaComprobacionActualizacion,
     String? versionActualizacionDescartada,
   }) => Ajustes(
@@ -57,6 +61,7 @@ class Ajustes {
         : directorioExportacionNombre ?? this.directorioExportacionNombre,
     comprobarActualizaciones:
         comprobarActualizaciones ?? this.comprobarActualizaciones,
+    modoActuacion: modoActuacion ?? this.modoActuacion,
     ultimaComprobacionActualizacion:
         ultimaComprobacionActualizacion ?? this.ultimaComprobacionActualizacion,
     versionActualizacionDescartada:
@@ -74,6 +79,7 @@ class ConfiguracionRepositorio {
   static const claveDirectorioUri = 'config.directorioExportacion.uri';
   static const claveDirectorioNombre = 'config.directorioExportacion.nombre';
   static const claveComprobarActualizaciones = 'config.actualizaciones.auto';
+  static const claveModoActuacion = 'config.grabacion.modo';
   static const claveUltimaComprobacion = 'config.actualizaciones.ultima';
   static const claveVersionDescartada = 'config.actualizaciones.descartada';
 
@@ -97,6 +103,9 @@ class ConfiguracionRepositorio {
       comprobarActualizaciones: prefs.get(claveComprobarActualizaciones) is bool
           ? prefs.get(claveComprobarActualizaciones) as bool
           : true,
+      modoActuacion: ModoActuacionGrabacion.desdeClave(
+        prefs.getString(claveModoActuacion),
+      ),
       ultimaComprobacionActualizacion: prefs.get(claveUltimaComprobacion) is int
           ? DateTime.fromMillisecondsSinceEpoch(
               prefs.get(claveUltimaComprobacion) as int,
@@ -124,6 +133,7 @@ class ConfiguracionRepositorio {
       claveComprobarActualizaciones,
       ajustes.comprobarActualizaciones,
     );
+    await prefs.setString(claveModoActuacion, ajustes.modoActuacion.clave);
     final ultima = ajustes.ultimaComprobacionActualizacion;
     if (ultima == null) {
       await prefs.remove(claveUltimaComprobacion);

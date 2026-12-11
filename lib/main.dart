@@ -49,6 +49,7 @@ Future<void> main() async {
     repositorio: repositorio,
     notificacion: notificacion,
     perfilGps: () => configuracion.perfilGps,
+    modoActuacion: () => configuracion.modoActuacion,
   );
   notificacion.acciones.listen((accion) async {
     switch (accion) {

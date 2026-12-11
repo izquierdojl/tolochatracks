@@ -40,7 +40,7 @@ abstract interface class ServicioUbicacion {
   Future<PermisoUbicacion> asegurarPermiso();
   Future<bool> servicioActivo();
   Future<PuntoGps?> posicionActual();
-  Stream<PuntoGps> posiciones(PerfilGps perfil);
+  Stream<PuntoGps> posiciones(PerfilGps perfil, {bool altaPrecision = false});
   Future<void> abrirAjustesPermiso();
   Future<void> abrirAjustesUbicacion();
 }
@@ -146,13 +146,21 @@ class ServicioUbicacionGeolocator implements ServicioUbicacion {
   }
 
   @override
-  Stream<PuntoGps> posiciones(PerfilGps perfil) {
+  Stream<PuntoGps> posiciones(PerfilGps perfil, {bool altaPrecision = false}) {
     final LocationSettings ajustes;
     if (Platform.isAndroid) {
-      ajustes = ajustesAndroidPara(perfil);
+      ajustes = altaPrecision
+          ? AndroidSettings(
+              accuracy: LocationAccuracy.high,
+              distanceFilter: perfil.distanciaMinima,
+              intervalDuration: perfil.intervalo,
+              forceLocationManager: true,
+              useMSLAltitude: true,
+            )
+          : ajustesAndroidPara(perfil);
     } else {
       ajustes = LocationSettings(
-        accuracy: perfil.calidad == CalidadGps.alta
+        accuracy: altaPrecision || perfil.calidad == CalidadGps.alta
             ? LocationAccuracy.high
             : LocationAccuracy.medium,
         distanceFilter: perfil.distanciaMinima,

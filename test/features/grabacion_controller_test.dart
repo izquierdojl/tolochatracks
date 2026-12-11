@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tolochatracks/core/models/actividad.dart';
+import 'package:tolochatracks/core/models/modo_actuacion_grabacion.dart';
 import 'package:tolochatracks/core/models/perfil_gps.dart';
 import 'package:tolochatracks/core/models/punto_ruta.dart';
 import 'package:tolochatracks/core/models/sesion.dart';
+import 'package:tolochatracks/core/servicios/notificacion_ruta.dart';
 import 'package:tolochatracks/core/servicios/ubicacion.dart';
 import 'package:tolochatracks/features/grabacion/ui/grabacion_controller.dart';
 
@@ -45,6 +47,8 @@ void main() {
   late ServicioNotificacionRutaFalso notificacion;
   late GrabacionController controlador;
   late PerfilGps perfilGps;
+  late ModoActuacionGrabacion modo;
+  late double desplazamiento;
 
   setUp(() {
     reloj = Reloj(DateTime(2026, 11, 20, 18));
@@ -52,12 +56,15 @@ void main() {
     repositorio = RepositorioSesionesFalso();
     notificacion = ServicioNotificacionRutaFalso();
     perfilGps = PerfilGps.equilibrada;
+    modo = ModoActuacionGrabacion.automatico;
+    desplazamiento = 0;
     controlador = GrabacionController(
       ubicacion: ubicacion,
       repositorio: repositorio,
       notificacion: notificacion,
       ahora: reloj.ahora,
       perfilGps: () => perfilGps,
+      modoActuacion: () => modo,
     );
   });
 
@@ -72,6 +79,37 @@ void main() {
     await ubicacion.emitir(_gps(reloj, 37.3891, -5.9845, altitud: 10));
     await ubicacion.emitir(_gps(reloj, 37.3891, -5.9845, altitud: 10));
   }
+
+  Future<void> moverse(int pasos, double metrosPorSegundo) async {
+    for (var i = 0; i < pasos; i++) {
+      desplazamiento += metrosPorSegundo;
+      reloj.avanzar(const Duration(seconds: 1));
+      await ubicacion.emitir(
+        _gps(
+          reloj,
+          37.3891 + desplazamiento / _metroPorGradoLatitud,
+          -5.9845,
+          velocidad: metrosPorSegundo,
+        ),
+      );
+    }
+  }
+
+  Future<void> quedarse(int pasos) async {
+    for (var i = 0; i < pasos; i++) {
+      reloj.avanzar(const Duration(seconds: 2));
+      await ubicacion.emitir(
+        _gps(
+          reloj,
+          37.3891 + desplazamiento / _metroPorGradoLatitud,
+          -5.9845,
+          velocidad: 0.1,
+        ),
+      );
+    }
+  }
+
+  Future<void> descargarEventos() => Future<void>.delayed(Duration.zero);
 
   test('aplica la actividad por defecto sin pisar la elección puntual', () {
     controlador.aplicarActividadPorDefecto(Actividad.bicicleta);
@@ -499,5 +537,125 @@ void main() {
     await controlador.iniciar();
     controlador.cambiarActividad(Actividad.bicicleta);
     expect(controlador.actividad, Actividad.senderismo);
+  });
+
+  test('pausa automática al parar y se reanuda sola al moverte', () async {
+    await iniciarConPunto();
+    await moverse(10, 1.4);
+    await quedarse(40);
+    await descargarEventos();
+
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
+    expect(
+      notificacion.ultimoEstado,
+      EstadoNotificacionRuta.pausaAutomaticaInmovilidad,
+    );
+    expect(ubicacion.perfiles.last, PerfilGps.ahorro);
+    expect(controlador.duracionActiva, const Duration(seconds: 10));
+
+    reloj.avanzar(const Duration(minutes: 10));
+    expect(controlador.duracionActiva, const Duration(seconds: 10));
+
+    await moverse(20, 1.4);
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.grabando);
+    expect(controlador.puntos.last.segmento, 1);
+    expect(ubicacion.perfiles.last, PerfilGps.equilibrada);
+    expect(notificacion.ultimoEstado, EstadoNotificacionRuta.grabando);
+    expect(
+      controlador.duracionActiva,
+      greaterThan(const Duration(seconds: 10)),
+    );
+  });
+
+  test('en pausa automática el coche grabando a pie no reanuda', () async {
+    controlador.cambiarActividad(Actividad.caminar);
+    await iniciarConPunto();
+    await moverse(10, 1.4);
+    await quedarse(40);
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
+    final puntosAntes = controlador.puntos.length;
+
+    await moverse(20, 50 / 3.6);
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
+    expect(controlador.puntos, hasLength(puntosAntes));
+  });
+
+  test('el coche sostenido grabando a pie se descarta al finalizar', () async {
+    controlador.cambiarActividad(Actividad.caminar);
+    await iniciarConPunto();
+    await moverse(10, 1.4);
+    await moverse(45, 50 / 3.6);
+    await descargarEventos();
+
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
+    expect(
+      notificacion.ultimoEstado,
+      EstadoNotificacionRuta.pausaAutomaticaVelocidad,
+    );
+    final sesion = await controlador.finalizar();
+    expect(sesion, isNotNull);
+    expect(sesion!.puntos.length, lessThanOrEqualTo(12));
+    expect(
+      sesion.duracionActiva,
+      lessThanOrEqualTo(const Duration(seconds: 12)),
+    );
+    expect(
+      sesion.duracionActiva,
+      greaterThanOrEqualTo(const Duration(seconds: 9)),
+    );
+  });
+
+  test('reanudar a mano inhibe la pausa hasta el próximo movimiento', () async {
+    await iniciarConPunto();
+    await moverse(10, 1.4);
+    await quedarse(40);
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
+
+    await controlador.reanudar();
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.grabando);
+
+    await quedarse(40);
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.grabando);
+
+    await moverse(5, 1.4);
+    await quedarse(40);
+    await descargarEventos();
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
+  });
+
+  test('modo Avisar avisa sin pausar ni recortar', () async {
+    modo = ModoActuacionGrabacion.avisar;
+    controlador.cambiarActividad(Actividad.caminar);
+    await iniciarConPunto();
+    await moverse(10, 1.4);
+    await quedarse(40);
+    await descargarEventos();
+
+    expect(controlador.estado, EstadoGrabacion.grabando);
+    expect(controlador.avisoInmovilidad, isTrue);
+    expect(notificacion.ultimoEstado, EstadoNotificacionRuta.avisoInmovilidad);
+    expect(
+      controlador.duracionActiva,
+      greaterThan(const Duration(seconds: 70)),
+    );
+
+    final sesion = await controlador.finalizar();
+    expect(sesion!.duracionActiva, greaterThan(const Duration(seconds: 70)));
+  });
+
+  test('cambiar el modo grabando no altera la sesión en curso', () async {
+    await iniciarConPunto();
+    modo = ModoActuacionGrabacion.avisar;
+    await moverse(10, 1.4);
+    await quedarse(40);
+    await descargarEventos();
+    expect(controlador.modoActuacion, ModoActuacionGrabacion.automatico);
+    expect(controlador.estado, EstadoGrabacion.pausadoAutomatico);
   });
 }
