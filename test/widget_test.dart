@@ -12,6 +12,7 @@ import 'package:tolochatracks/core/models/sesion.dart';
 import 'package:tolochatracks/core/servicios/ubicacion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tolochatracks/core/models/proveedor_mapas.dart';
+import 'package:tolochatracks/features/actualizaciones/ui/actualizaciones_controller.dart';
 import 'package:tolochatracks/features/compartir/ui/compartir_controller.dart';
 import 'package:tolochatracks/features/configuracion/data/configuracion_repositorio.dart';
 import 'package:tolochatracks/features/configuracion/ui/configuracion_controller.dart';
@@ -122,6 +123,13 @@ void main() {
       configuracion: configuracion,
     );
     final compartir = CompartirController(servicio: compartirServicio);
+    final actualizaciones = ActualizacionesController(
+      servicio: ServicioActualizacionesFalso(),
+      instalador: ServicioInstaladorFalso(),
+      configuracion: configuracion,
+      versionInstalada: '0.10.1',
+    );
+    addTearDown(actualizaciones.dispose);
     final historial = HistorialController(repositorio: repo);
     final grabacion = GrabacionController(
       ubicacion: servicio,
@@ -156,6 +164,7 @@ void main() {
         configuracion: configuracion,
         exportacion: exportacion,
         compartir: compartir,
+        actualizaciones: actualizaciones,
       ),
     );
     await tester.pumpAndSettle();

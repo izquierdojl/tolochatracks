@@ -28,6 +28,11 @@ class ConfiguracionController extends ChangeNotifier {
       _ajustes.directorioExportacionNombre;
   bool get tieneDirectorio => _ajustes.directorioExportacionUri != null;
   String? get ultimoError => _ultimoError;
+  bool get comprobarActualizaciones => _ajustes.comprobarActualizaciones;
+  DateTime? get ultimaComprobacionActualizacion =>
+      _ajustes.ultimaComprobacionActualizacion;
+  String? get versionActualizacionDescartada =>
+      _ajustes.versionActualizacionDescartada;
 
   Future<void> cargar() async {
     try {
@@ -99,6 +104,24 @@ class ConfiguracionController extends ChangeNotifier {
   Future<void> quitarDirectorioExportacion() async {
     _ajustes = _ajustes.copyWith(limpiarDirectorio: true);
     _ultimoError = null;
+    notifyListeners();
+    await repositorio.guardar(_ajustes);
+  }
+
+  Future<void> cambiarComprobacionActualizaciones(bool activa) async {
+    if (_ajustes.comprobarActualizaciones == activa) return;
+    _ajustes = _ajustes.copyWith(comprobarActualizaciones: activa);
+    notifyListeners();
+    await repositorio.guardar(_ajustes);
+  }
+
+  Future<void> registrarComprobacionActualizacion(DateTime instante) async {
+    _ajustes = _ajustes.copyWith(ultimaComprobacionActualizacion: instante);
+    await repositorio.guardar(_ajustes);
+  }
+
+  Future<void> descartarVersionActualizacion(String etiqueta) async {
+    _ajustes = _ajustes.copyWith(versionActualizacionDescartada: etiqueta);
     notifyListeners();
     await repositorio.guardar(_ajustes);
   }

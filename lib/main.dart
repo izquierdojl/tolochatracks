@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import 'app/shell/shell_pantalla.dart';
 import 'app/theme/app_theme.dart';
+import 'core/servicios/actualizaciones.dart';
 import 'core/servicios/compartir.dart';
 import 'core/servicios/exportacion.dart';
+import 'core/servicios/instalador.dart';
 import 'core/servicios/notificacion_ruta.dart';
 import 'core/servicios/ubicacion.dart';
+import 'features/actualizaciones/ui/actualizaciones_controller.dart';
 import 'features/compartir/ui/compartir_controller.dart';
 import 'features/configuracion/data/configuracion_repositorio.dart';
 import 'features/configuracion/ui/configuracion_controller.dart';
@@ -29,6 +35,13 @@ Future<void> main() async {
     configuracion: configuracion,
   );
   final compartir = CompartirController(servicio: servicioCompartir);
+  final informacion = await PackageInfo.fromPlatform();
+  final actualizaciones = ActualizacionesController(
+    servicio: const ServicioActualizacionesGitHub(),
+    instalador: const ServicioInstaladorCanal(),
+    configuracion: configuracion,
+    versionInstalada: informacion.version,
+  );
   final historial = HistorialController(repositorio: repositorio);
   final notificacion = ServicioNotificacionRutaCanal();
   final grabacion = GrabacionController(
@@ -54,6 +67,7 @@ Future<void> main() async {
     configuracion.cargar(),
   ]);
   grabacion.aplicarActividadPorDefecto(configuracion.actividadPorDefecto);
+  unawaited(actualizaciones.comprobarAlAbrir());
   configuracion.addListener(
     () =>
         grabacion.aplicarActividadPorDefecto(configuracion.actividadPorDefecto),
@@ -65,6 +79,7 @@ Future<void> main() async {
       configuracion: configuracion,
       exportacion: exportacion,
       compartir: compartir,
+      actualizaciones: actualizaciones,
     ),
   );
 }
@@ -77,6 +92,7 @@ class TolochaTracksApp extends StatelessWidget {
     required this.configuracion,
     required this.exportacion,
     required this.compartir,
+    required this.actualizaciones,
   });
 
   final HistorialController historial;
@@ -84,6 +100,7 @@ class TolochaTracksApp extends StatelessWidget {
   final ConfiguracionController configuracion;
   final ExportacionController exportacion;
   final CompartirController compartir;
+  final ActualizacionesController actualizaciones;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +111,7 @@ class TolochaTracksApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: configuracion),
         ChangeNotifierProvider.value(value: exportacion),
         ChangeNotifierProvider.value(value: compartir),
+        ChangeNotifierProvider.value(value: actualizaciones),
       ],
       child: Consumer<ConfiguracionController>(
         builder: (context, config, _) => MaterialApp(

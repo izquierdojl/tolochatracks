@@ -9,9 +9,10 @@ Preferencias persistentes de la app y pantalla de ajustes.
 
 La app SHALL recordar el tema (sistema, claro u oscuro), el proveedor de mapas
 (OpenStreetMap, OpenTopoMap, CyclOSM o sin mapas), la carpeta de exportación, el perfil
-de calidad GPS (Ahorro, Equilibrada o Máxima) y los parciales (por distancia o por tiempo
-y su paso) entre arranques; los valores por defecto SHALL ser tema del sistema,
-OpenStreetMap, sin carpeta, Equilibrada y parciales cada 1 km.
+de calidad GPS (Ahorro, Equilibrada o Máxima), los parciales (por distancia o por tiempo
+y su paso) y si la comprobación automática de actualizaciones está activada entre
+arranques; los valores por defecto SHALL ser tema del sistema, OpenStreetMap, sin
+carpeta, Equilibrada, parciales cada 1 km y comprobación automática activada.
 
 #### Scenario: Cambiar el tema
 
@@ -38,20 +39,33 @@ OpenStreetMap, sin carpeta, Equilibrada y parciales cada 1 km.
 
 - **WHEN** no hay preferencias guardadas
 - **THEN** la app usa el tema del sistema, OpenStreetMap, sin carpeta, el perfil
-  Equilibrada y parciales cada 1 km
+  Equilibrada, parciales cada 1 km y la comprobación automática de actualizaciones
+  activada
 
 #### Scenario: Valor guardado inválido
 
 - **WHEN** la preferencia guardada no es un modo o un paso admitido
 - **THEN** la app usa parciales cada 1 km sin romper el arranque
 
+#### Scenario: Desactivar la comprobación automática
+
+- **WHEN** el usuario desactiva la comprobación automática de actualizaciones en Ajustes
+- **THEN** la elección se conserva al reiniciar y ningún arranque comprueba versiones
+  por iniciativa propia
+
+#### Scenario: Valor de actualización inválido
+
+- **WHEN** el valor guardado de la comprobación automática no es válido
+- **THEN** la app asume que está activada, sin romper el arranque
 ### Requirement: Pantalla de Ajustes
 
 Ajustes SHALL permitir cambiar el tema, elegir el proveedor de mapas o desactivarlos,
 elegir o quitar la carpeta de exportación, elegir el perfil de calidad GPS (Ahorro,
 Equilibrada o Máxima) con una explicación del intercambio entre precisión y batería,
-elegir los parciales (por distancia o por tiempo y su paso) y abrir la pantalla Acerca de,
-con textos en español y sin opciones que no funcionen.
+elegir los parciales (por distancia o por tiempo y su paso), activar o desactivar la
+comprobación automática de actualizaciones al abrir la app con una explicación de qué
+consulta se hace y abrir la pantalla Acerca de, con textos en español y sin opciones
+que no funcionen.
 
 #### Scenario: Quitar la carpeta
 
@@ -84,6 +98,12 @@ con textos en español y sin opciones que no funcionen.
 - **WHEN** el usuario abre Ajustes sin haber elegido parciales
 - **THEN** aparece «Cada 1 km» y el detalle usa parciales por kilómetro
 
+#### Scenario: Interruptor de actualización
+
+- **WHEN** el usuario abre la sección Actualizaciones en Ajustes sin haber elegido nada
+- **THEN** el interruptor «Comprobar actualizaciones al abrir la app» aparece activado y
+  el texto explica que la app consulta a GitHub la última versión al abrirse, como
+  mucho una vez al día, sin enviar datos personales
 ### Requirement: Exención de optimización de batería
 
 Ajustes SHALL mostrar si la app está exenta de la optimización de batería del sistema y

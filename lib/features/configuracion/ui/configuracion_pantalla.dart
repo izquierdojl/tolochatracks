@@ -422,6 +422,44 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
           ),
         ),
         const SizedBox(height: 20),
+        _Seccion(titulo: 'Actualizaciones'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.system_update, color: tema.colorScheme.tertiary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Avisos de versión nueva',
+                      style: tema.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Comprobar actualizaciones al abrir la app',
+                  ),
+                  subtitle: const Text(
+                    'Al abrir TolochaTracks se consulta en GitHub cuál es la '
+                    'última versión, como mucho una vez al día y sin enviar '
+                    'datos personales. Puedes desactivarlo; la comprobación '
+                    'manual en «Acerca de» seguirá disponible.',
+                  ),
+                  value: configuracion.comprobarActualizaciones,
+                  onChanged: configuracion.cambiarComprobacionActualizaciones,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
         _Seccion(titulo: 'Privacidad'),
         Card(
           child: ListTile(
@@ -429,7 +467,9 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
             title: const Text('Tus rutas se quedan en tu móvil'),
             subtitle: const Text(
               'No hay cuentas ni subida a servidores. Solo se accede a la red '
-              'para las teselas del mapa, que puedes no usar.',
+              'para las teselas del mapa, que puedes no usar, y para consultar '
+              'en GitHub si hay una versión nueva al abrir la app, que puedes '
+              'desactivar en «Actualizaciones».',
             ),
           ),
         ),

@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private val canalPermisos = "com.izquierdojl.tolochatracks/permisos"
     private val canalRuta = "com.izquierdojl.tolochatracks/ruta"
     private val canalBateria = "com.izquierdojl.tolochatracks/bateria"
+    private val canalActualizacion = "com.izquierdojl.tolochatracks/actualizacion"
     private val codigoArbol = 4101
     private val codigoNotificaciones = 4102
     private var resultadoPendiente: MethodChannel.Result? = null
@@ -68,6 +69,17 @@ class MainActivity : FlutterActivity() {
                 else -> resultado.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalActualizacion).setMethodCallHandler { llamada, resultado ->
+            when (llamada.method) {
+                "puedeInstalar" -> resultado.success(packageManager.canRequestPackageInstalls())
+                "pedirPermisoInstalacion" -> {
+                    pedirPermisoInstalacion()
+                    resultado.success(true)
+                }
+                "abrirInstalador" -> abrirInstalador(llamada, resultado)
+                else -> resultado.notImplemented()
+            }
+        }
         val canalServicio = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalRuta)
         CanalRuta.canal = canalServicio
         canalServicio.setMethodCallHandler { llamada, resultado ->
@@ -104,6 +116,48 @@ class MainActivity : FlutterActivity() {
             )
         } catch (_: Exception) {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+    }
+
+    private fun pedirPermisoInstalacion() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES))
+        }
+    }
+
+    private fun abrirInstalador(llamada: MethodCall, resultado: MethodChannel.Result) {
+        val ruta = llamada.argument<String>("ruta")
+        if (ruta.isNullOrBlank()) {
+            resultado.error("sin_archivo", "No se indicó el archivo a instalar.", null)
+            return
+        }
+        val archivo = File(ruta)
+        if (!archivo.exists()) {
+            resultado.error("sin_archivo", "El archivo a instalar no existe.", null)
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", archivo)
+            val intencion = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intencion)
+            resultado.success(true)
+        } catch (e: Exception) {
+            resultado.error(
+                "instalador",
+                e.message ?: "No se pudo abrir el instalador.",
+                null
+            )
         }
     }
 

@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/models/proveedor_mapas.dart';
+import '../../../core/utilidades/formato.dart';
+import '../../actualizaciones/ui/actualizaciones_controller.dart';
+import '../../actualizaciones/ui/dialogo_descarga.dart';
 import 'configuracion_controller.dart';
 
 const _urlRepositorio = 'https://github.com/izquierdojl/tolochatracks';
@@ -34,6 +37,7 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final configuracion = context.watch<ConfiguracionController>();
+    final actualizaciones = context.watch<ActualizacionesController>();
     return Scaffold(
       appBar: AppBar(title: const Text('Acerca de TolochaTracks')),
       body: ListView(
@@ -75,6 +79,78 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
             ),
           ),
           const SizedBox(height: 24),
+          _Seccion(titulo: 'Actualizaciones'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.system_update,
+                        color: tema.colorScheme.tertiary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Buscar actualizaciones',
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    actualizaciones.comprobando
+                        ? 'Consultando la última versión en GitHub…'
+                        : actualizaciones.hayActualizacion
+                        ? 'La versión ${actualizaciones.actualizacionDisponible!.etiqueta} '
+                              'está disponible '
+                              '(${formatearTamanoArchivo(actualizaciones.actualizacionDisponible!.tamanoBytes)}).'
+                        : actualizaciones.errorComprobacion ??
+                              (actualizaciones.estaAlDia
+                                  ? 'Ya estás en la última versión.'
+                                  : 'Consulta en GitHub si ya hay una versión '
+                                        'más nueva que la instalada.'),
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color:
+                          actualizaciones.errorComprobacion != null &&
+                              !actualizaciones.hayActualizacion &&
+                              !actualizaciones.estaAlDia
+                          ? tema.colorScheme.error
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: actualizaciones.comprobando
+                            ? null
+                            : actualizaciones.comprobarManual,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(
+                          actualizaciones.comprobando
+                              ? 'Comprobando…'
+                              : 'Comprobar ahora',
+                        ),
+                      ),
+                      if (actualizaciones.hayActualizacion)
+                        FilledButton.tonalIcon(
+                          onPressed: () => mostrarDialogoActualizacion(context),
+                          icon: const Icon(Icons.download),
+                          label: const Text('Actualizar'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -100,8 +176,11 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
                   Text(
                     'Las rutas se guardan únicamente en este dispositivo. No hay '
                     'cuentas, telemetría ni servidores propios. Solo se accede a '
-                    'la red para descargar las teselas del mapa que elijas, y los '
-                    'mapas se pueden desactivar en Ajustes.',
+                    'la red para descargar las teselas del mapa que elijas (los '
+                    'mapas se pueden desactivar en Ajustes) y, si no lo '
+                    'desactivas, para consultar en GitHub cuál es la última '
+                    'versión al abrir la app, sin enviar rutas ni datos '
+                    'personales.',
                     style: tema.textTheme.bodySmall?.copyWith(
                       color: tema.colorScheme.onSurfaceVariant,
                     ),

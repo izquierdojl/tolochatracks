@@ -68,6 +68,12 @@ String formatearMetrosCorto(double? metros) {
   return _numero(metros, 0);
 }
 
+String formatearTamanoArchivo(int bytes) {
+  if (bytes < 0) return '—';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+  return '${(bytes / (1024 * 1024)).round()} MB';
+}
+
 String formatearMetros(double metros, {int decimales = 0}) {
   if (!metros.isFinite) return '—';
   return '${_numero(metros, decimales)} m';

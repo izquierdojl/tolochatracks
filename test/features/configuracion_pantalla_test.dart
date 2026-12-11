@@ -57,6 +57,44 @@ void main() {
     expect(find.text('Cada 15 min'), findsOneWidget);
   });
 
+  testWidgets('el interruptor de actualizaciones persiste y se explica', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final controlador = ConfiguracionController(
+      repositorio: ConfiguracionRepositorio(),
+      exportacion: ServicioExportacionFalso(),
+    );
+    addTearDown(controlador.dispose);
+    await controlador.cargar();
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 2400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.oscuro,
+        home: ChangeNotifierProvider<ConfiguracionController>.value(
+          value: controlador,
+          child: const Scaffold(body: ConfiguracionPantalla()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final interruptor = find.text('Comprobar actualizaciones al abrir la app');
+    await tester.ensureVisible(interruptor);
+    expect(find.textContaining('Puedes desactivarlo'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isTrue);
+
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(controlador.comprobarActualizaciones, isFalse);
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
+  });
+
   testWidgets('elige la actividad por defecto desde Ajustes', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final controlador = ConfiguracionController(

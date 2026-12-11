@@ -1,0 +1,31 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Pantalla Acerca de
+
+La app SHALL mostrar una pantalla «Acerca de» accesible desde Ajustes con el nombre y la
+versión de la app, un resumen de privacidad, un botón para comprobar manualmente si hay
+una actualización disponible, las atribuciones de los proveedores de mapas y un enlace
+al repositorio público. El resumen de privacidad SHALL mencionar tanto la descarga de
+teselas del proveedor de mapas elegido como la consulta de la última versión en GitHub
+al abrir la app (si la comprobación automática está activada), sin envío de datos
+personales en ninguno de los dos casos.
+
+#### Scenario: Abrir Acerca de
+
+- **WHEN** el usuario pulsa «Acerca de» en Ajustes
+- **THEN** se muestra la versión instalada, la política de privacidad y las atribuciones
+
+#### Scenario: Atribución de mapas ampliada
+
+- **WHEN** el usuario consulta las atribuciones
+- **THEN** se listan OpenStreetMap (ODbL), OpenTopoMap y CyclOSM con enlaces a sus
+  páginas de licencia
+
+#### Scenario: Privacidad de la consulta de versión
+
+- **WHEN** el usuario lee el resumen de privacidad en Acerca de
+- **THEN** el texto dice que, además de las teselas del mapa, la app puede consultar en
+  GitHub cuál es la última versión al abrirse, sin enviar rutas ni datos personales, y
+  que esa comprobación automática se puede desactivar en Ajustes

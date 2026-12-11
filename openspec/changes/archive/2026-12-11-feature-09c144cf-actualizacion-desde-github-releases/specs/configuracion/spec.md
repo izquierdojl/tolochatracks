@@ -1,0 +1,104 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Preferencias persistentes
+
+La app SHALL recordar el tema (sistema, claro u oscuro), el proveedor de mapas
+(OpenStreetMap, OpenTopoMap, CyclOSM o sin mapas), la carpeta de exportación, el perfil
+de calidad GPS (Ahorro, Equilibrada o Máxima), los parciales (por distancia o por tiempo
+y su paso) y si la comprobación automática de actualizaciones está activada entre
+arranques; los valores por defecto SHALL ser tema del sistema, OpenStreetMap, sin
+carpeta, Equilibrada, parciales cada 1 km y comprobación automática activada.
+
+#### Scenario: Cambiar el tema
+
+- **WHEN** el usuario elige Oscuro en Ajustes
+- **THEN** la app cambia inmediatamente y conserva la elección al reiniciar
+
+#### Scenario: Cambiar el proveedor de mapas
+
+- **WHEN** el usuario elige OpenTopoMap en Ajustes
+- **THEN** el mapa usa OpenTopoMap y la elección se conserva al reiniciar
+
+#### Scenario: Cambiar el perfil GPS
+
+- **WHEN** el usuario elige Máxima en Ajustes
+- **THEN** la siguiente grabación usa el perfil Máxima y la elección se conserva al
+  reiniciar
+
+#### Scenario: Cambiar los parciales
+
+- **WHEN** el usuario elige parciales cada 5 minutos
+- **THEN** el detalle usa ese paso y la elección se conserva al reiniciar
+
+#### Scenario: Primera apertura
+
+- **WHEN** no hay preferencias guardadas
+- **THEN** la app usa el tema del sistema, OpenStreetMap, sin carpeta, el perfil
+  Equilibrada, parciales cada 1 km y la comprobación automática de actualizaciones
+  activada
+
+#### Scenario: Valor guardado inválido
+
+- **WHEN** la preferencia guardada no es un modo o un paso admitido
+- **THEN** la app usa parciales cada 1 km sin romper el arranque
+
+#### Scenario: Desactivar la comprobación automática
+
+- **WHEN** el usuario desactiva la comprobación automática de actualizaciones en Ajustes
+- **THEN** la elección se conserva al reiniciar y ningún arranque comprueba versiones
+  por iniciativa propia
+
+#### Scenario: Valor de actualización inválido
+
+- **WHEN** el valor guardado de la comprobación automática no es válido
+- **THEN** la app asume que está activada, sin romper el arranque
+
+### Requirement: Pantalla de Ajustes
+
+Ajustes SHALL permitir cambiar el tema, elegir el proveedor de mapas o desactivarlos,
+elegir o quitar la carpeta de exportación, elegir el perfil de calidad GPS (Ahorro,
+Equilibrada o Máxima) con una explicación del intercambio entre precisión y batería,
+elegir los parciales (por distancia o por tiempo y su paso), activar o desactivar la
+comprobación automática de actualizaciones al abrir la app con una explicación de qué
+consulta se hace y abrir la pantalla Acerca de, con textos en español y sin opciones
+que no funcionen.
+
+#### Scenario: Quitar la carpeta
+
+- **WHEN** el usuario pulsa quitar la carpeta
+- **THEN** la app olvida la URI y las siguientes exportaciones piden elegir una de nuevo
+
+#### Scenario: Acerca de
+
+- **WHEN** el usuario pulsa «Acerca de…»
+- **THEN** se abre la pantalla informativa
+
+#### Scenario: Elegir perfil GPS
+
+- **WHEN** el usuario abre la sección GPS y elige Máxima
+- **THEN** el perfil queda seleccionado y el texto explica que registra más puntos y
+  puede consumir más batería
+
+#### Scenario: Perfil por defecto
+
+- **WHEN** el usuario abre Ajustes sin haber elegido perfil
+- **THEN** aparece seleccionado Equilibrada
+
+#### Scenario: Elegir parciales
+
+- **WHEN** el usuario abre la sección Parciales, elige Por tiempo y 5 minutos
+- **THEN** la preferencia queda guardada y el siguiente detalle usa tramos de 5 min
+
+#### Scenario: Parciales por defecto
+
+- **WHEN** el usuario abre Ajustes sin haber elegido parciales
+- **THEN** aparece «Cada 1 km» y el detalle usa parciales por kilómetro
+
+#### Scenario: Interruptor de actualización
+
+- **WHEN** el usuario abre la sección Actualizaciones en Ajustes sin haber elegido nada
+- **THEN** el interruptor «Comprobar actualizaciones al abrir la app» aparece activado y
+  el texto explica que la app consulta a GitHub la última versión al abrirse, como
+  mucho una vez al día, sin enviar datos personales
