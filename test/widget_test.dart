@@ -379,7 +379,7 @@ void main() {
     expect(find.text('Desnivel positivo'), findsOneWidget);
     expect(find.text('Altitud mínima'), findsOneWidget);
     expect(find.byType(MapaRuta), findsOneWidget);
-    expect(find.byTooltip('Eliminar ruta'), findsOneWidget);
+    expect(find.byTooltip('Más acciones'), findsOneWidget);
     expect(find.text('Exportada a disco'), findsNothing);
 
     await irAGraficos(tester);
@@ -596,7 +596,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Eliminar ruta'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar ruta'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(
       find.text('Borrar también los archivos exportados (GPX y JSON)'),
@@ -792,7 +795,10 @@ void main() {
     );
     await abrirDetalle(tester);
 
-    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar actividad'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Cambiar actividad'), findsOneWidget);
     expect(find.byType(RadioListTile<Actividad>), findsNWidgets(5));
@@ -856,7 +862,7 @@ void main() {
 
     expect(datoDetalle('Media total', '3,6 km/h'), findsOneWidget);
     expect(datoDetalle('En movimiento', '7,2 km/h'), findsOneWidget);
-    expect(find.text('Ritmo medio'), findsOneWidget);
+    expect(find.textContaining('Ritmo medio'), findsOneWidget);
     final medias = tester.getTopLeft(find.text('Media total')).dy;
     expect(
       medias,
@@ -890,7 +896,10 @@ void main() {
     final app = await bombearApp(tester, repositorio: repo);
     await abrirDetalle(tester);
 
-    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar actividad'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bicicleta'));
     await tester.pumpAndSettle();
@@ -898,7 +907,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bicicleta · 20 nov 2026'), findsOneWidget);
-    expect(find.text('Velocidad media'), findsOneWidget);
+    expect(find.textContaining('Velocidad media'), findsOneWidget);
     expect(find.text('Ritmo medio'), findsNothing);
     expect(
       app.historial.sesionPorId('cambiar-ok')!.actividad,
@@ -920,7 +929,10 @@ void main() {
     await abrirDetalle(tester);
     expect(find.text('Exportada a disco'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar actividad'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.textContaining('pasará a pendiente'), findsOneWidget);
     await tester.tap(find.text('Caminar'));
@@ -956,7 +968,10 @@ void main() {
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar actividad'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Caminar'));
     await tester.pumpAndSettle();
@@ -979,7 +994,10 @@ void main() {
     await abrirDetalle(tester);
     repo.fallarGuardado = true;
 
-    await tester.tap(find.byTooltip('Cambiar actividad'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar actividad'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Caminar'));
     await tester.pumpAndSettle();
@@ -1108,7 +1126,7 @@ void main() {
 
     expect(app.servicioCompartir.compartidas, isEmpty);
     expect(find.text('No se pudo compartir la ruta.'), findsOneWidget);
-    expect(find.byTooltip('Eliminar ruta'), findsOneWidget);
+    expect(find.byTooltip('Más acciones'), findsOneWidget);
   });
 
   testWidgets('una reexportación fallida quita el check', (tester) async {
@@ -1180,7 +1198,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Eliminar ruta'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar ruta'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 
     expect(
@@ -1214,7 +1235,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Eliminar ruta'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar ruta'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
     await tester.pumpAndSettle();
@@ -1237,7 +1261,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Eliminar ruta'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar ruta'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 
     expect(
@@ -1273,7 +1300,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Eliminar ruta'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar ruta'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(
       find.text('Borrar también los archivos exportados (GPX y JSON)'),
@@ -1307,7 +1337,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Eliminar ruta'));
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar ruta'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(
       find.text('Borrar también los archivos exportados (GPX y JSON)'),
