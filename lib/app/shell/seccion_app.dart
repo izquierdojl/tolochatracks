@@ -22,4 +22,10 @@ enum SeccionApp {
     SeccionApp.historial => Icons.route_outlined,
     SeccionApp.configuracion => Icons.settings_outlined,
   };
+
+  static IconData iconoSeleccionado(SeccionApp seccion) => switch (seccion) {
+    SeccionApp.grabar => Icons.fiber_manual_record,
+    SeccionApp.historial => Icons.route,
+    SeccionApp.configuracion => Icons.settings,
+  };
 }

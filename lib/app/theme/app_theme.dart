@@ -158,10 +158,6 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      navigationDrawerTheme: NavigationDrawerThemeData(
-        backgroundColor: colores.surfaceContainer,
-        indicatorColor: colores.secondaryContainer,
-      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colores.surfaceContainer,
         indicatorColor: colores.secondaryContainer,

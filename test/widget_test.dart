@@ -186,12 +186,30 @@ void main() {
 
     expect(find.text('Nueva ruta'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
 
     expect(find.text('Todavía no hay rutas'), findsOneWidget);
+  });
+
+  testWidgets('la barra inferior marca Grabar mientras se graba', (
+    tester,
+  ) async {
+    final app = await bombearApp(tester);
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(Badge), findsOneWidget);
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+
+    await tester.tap(find.text('Empezar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+
+    expect(app.grabacion.estado, EstadoGrabacion.grabando);
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await app.dispose();
   });
 
   testWidgets('la cabecera muestra la marca TolochaTracks', (tester) async {
@@ -305,8 +323,6 @@ void main() {
     final repositorio = RepositorioSesionesFalso(sesiones: [sesion]);
     await bombearApp(tester, repositorio: repositorio);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
 
@@ -353,8 +369,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -430,8 +444,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -508,8 +520,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -546,8 +556,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -584,8 +592,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -605,8 +611,6 @@ void main() {
   testWidgets('Ajustes cambia el tema y gestiona la carpeta', (tester) async {
     final app = await bombearApp(tester);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
 
@@ -652,8 +656,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -672,8 +674,6 @@ void main() {
   });
 
   Future<void> abrirHistorial(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
   }
@@ -1003,16 +1003,12 @@ void main() {
     final app = await bombearApp(tester);
     expect(app.grabacion.actividad, Actividad.correr);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Bicicleta'));
     await tester.pumpAndSettle();
     expect(app.configuracion.actividadPorDefecto, Actividad.bicicleta);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Grabar'));
     await tester.pumpAndSettle();
 
@@ -1037,8 +1033,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1060,8 +1054,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
 
@@ -1082,8 +1074,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
 
@@ -1105,8 +1095,6 @@ void main() {
     );
     app.servicioCompartir.fallar = true;
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1130,8 +1118,6 @@ void main() {
     await tester.pumpAndSettle();
     app.servicioExportacion.fallar = true;
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Exportada a disco'), findsOneWidget);
@@ -1157,8 +1143,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [exportada, pendiente]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
 
@@ -1172,8 +1156,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1191,8 +1173,6 @@ void main() {
     await app.configuracion.elegirDirectorioExportacion();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1227,8 +1207,6 @@ void main() {
     await app.configuracion.elegirDirectorioExportacion();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1252,8 +1230,6 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: [sesion]),
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1290,8 +1266,6 @@ void main() {
       message: 'La carpeta ya no es accesible.',
     );
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1326,8 +1300,6 @@ void main() {
     await tester.pumpAndSettle();
     app.servicioExportacion.noEncontrados = 1;
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('20 nov 2026'));
@@ -1356,8 +1328,6 @@ void main() {
   ) async {
     await bombearApp(tester);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -1378,8 +1348,6 @@ void main() {
   testWidgets('Ajustes cambia el proveedor de mapas', (tester) async {
     final app = await bombearApp(tester);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
 
@@ -1394,8 +1362,6 @@ void main() {
   testWidgets('Ajustes cambia el perfil GPS', (tester) async {
     final app = await bombearApp(tester);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
 
