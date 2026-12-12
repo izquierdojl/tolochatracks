@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:tolochatracks/app/shell/seccion_app.dart';
+import 'package:tolochatracks/app/shell/shell_controller.dart';
 import 'package:tolochatracks/app/theme/app_theme.dart';
 import 'package:tolochatracks/core/models/actividad.dart';
 import 'package:tolochatracks/core/models/punto_ruta.dart';
@@ -37,7 +39,10 @@ Sesion _sesion(Actividad actividad, {int puntos = 101}) {
 }
 
 void main() {
-  Future<void> montar(WidgetTester tester, List<Sesion> sesiones) async {
+  Future<ShellController> montar(
+    WidgetTester tester,
+    List<Sesion> sesiones,
+  ) async {
     tester.view.physicalSize = const Size(320, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -46,10 +51,13 @@ void main() {
       repositorio: RepositorioSesionesFalso(sesiones: sesiones),
     );
     await historial.cargar();
+    final shell = ShellController();
+    addTearDown(shell.dispose);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: historial),
+          ChangeNotifierProvider.value(value: shell),
           ChangeNotifierProvider(
             create: (_) => ExportacionController(
               servicio: servicio,
@@ -70,6 +78,7 @@ void main() {
         ),
       ),
     );
+    return shell;
   }
 
   for (final actividad in [Actividad.bicicleta, Actividad.correr]) {
@@ -97,5 +106,16 @@ void main() {
 
     expect(find.text('Todavía no hay rutas'), findsOneWidget);
     expect(find.textContaining('km/h'), findsNothing);
+  });
+
+  testWidgets('el estado vacío ofrece empezar la primera ruta', (tester) async {
+    final shell = await montar(tester, []);
+
+    expect(find.text('Empezar mi primera ruta'), findsOneWidget);
+    await tester.tap(find.text('Empezar mi primera ruta'));
+    await tester.pump();
+
+    expect(shell.seccion, SeccionApp.grabar);
+    expect(tester.takeException(), isNull);
   });
 }
