@@ -17,4 +17,4 @@
 - [x] 3.1 Widget tests: tarjeta con ruta de varios puntos muestra la miniatura; ruta de un punto/un punto válido degrada al icono; estado vacío muestra el CTA
 - [x] 3.2 Medir el scroll del historial con una sesión larga de fixture (miles de puntos) y confirmar que la miniatura diezmada mantiene el filtrado fluido
 - [x] 3.3 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 3.4 Comprobación manual en claro y oscuro con varias rutas y con mapas desactivados en Ajustes
+- [x] 3.4 Comprobación manual en claro y oscuro con varias rutas y con mapas desactivados en Ajustes
