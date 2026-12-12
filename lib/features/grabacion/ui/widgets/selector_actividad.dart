@@ -108,7 +108,7 @@ class _TarjetaActividad extends StatelessWidget {
         onTap: habilitada ? onTap : null,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          width: 86,
+          width: 96,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
             color: seleccionada
