@@ -21,7 +21,6 @@ class EstadisticasGrabacion extends StatelessWidget {
             Text(
               formatearDuracion(controlador.duracionActiva),
               style: tema.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w600,
                 letterSpacing: -1,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -102,7 +101,6 @@ class _Dato extends StatelessWidget {
         Text(
           valor,
           style: tema.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

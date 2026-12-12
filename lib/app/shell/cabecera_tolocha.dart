@@ -28,10 +28,7 @@ class CabeceraTolocha extends StatelessWidget {
               ],
             ),
             overflow: TextOverflow.ellipsis,
-            style: tema.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-            ),
+            style: tema.textTheme.titleLarge?.copyWith(letterSpacing: -0.3),
           ),
         ),
       ],

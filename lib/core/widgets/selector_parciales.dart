@@ -36,12 +36,7 @@ class _SelectorParcialesState extends State<_SelectorParciales> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Parciales',
-              style: tema.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Parciales', style: tema.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               'Elige cómo se divide la ruta. El último tramo puede ser más '
@@ -71,12 +66,7 @@ class _SelectorParcialesState extends State<_SelectorParciales> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              'Cada',
-              style: tema.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Cada', style: tema.textTheme.titleSmall),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

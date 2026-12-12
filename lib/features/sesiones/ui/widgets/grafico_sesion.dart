@@ -52,12 +52,7 @@ class _GraficoSesionState extends State<GraficoSesion> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Gráficos',
-              style: tema.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Gráficos', style: tema.textTheme.titleMedium),
             const SizedBox(height: 12),
             _Desplegable<MetricaGrafico>(
               clave: const Key('grafico-metrica'),

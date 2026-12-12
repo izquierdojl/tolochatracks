@@ -151,12 +151,7 @@ class _Resumen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          valor,
-          style: tema.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Text(valor, style: tema.textTheme.titleMedium),
         Text(
           etiqueta,
           style: tema.textTheme.bodySmall?.copyWith(
@@ -215,9 +210,7 @@ class _TarjetaSesion extends StatelessWidget {
                         children: [
                           Text(
                             sesion.actividad.etiqueta,
-                            style: tema.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: tema.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 2),
                           Text(

@@ -280,9 +280,7 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                     children: [
                       Text(
                         sesion.actividad.etiqueta,
-                        style: tema.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: tema.textTheme.titleLarge,
                       ),
                       Text(
                         formatearFechaHora(sesion.inicio),
@@ -314,10 +312,7 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                       const SizedBox(height: 10),
                       Text(
                         formatearDuracion(sesion.duracionActiva),
-                        style: tema.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.5,
-                        ),
+                        style: tema.textTheme.headlineMedium,
                       ),
                     ],
                   ),
@@ -524,12 +519,7 @@ class _Dato extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                valor,
-                style: tema.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(valor, style: tema.textTheme.titleMedium),
               Text(
                 etiqueta,
                 style: tema.textTheme.bodySmall?.copyWith(

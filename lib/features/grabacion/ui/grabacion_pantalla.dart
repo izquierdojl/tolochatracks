@@ -63,12 +63,7 @@ class _Inicio extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Nueva ruta',
-          style: tema.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Text('Nueva ruta', style: tema.textTheme.headlineSmall),
         const SizedBox(height: 4),
         Text(
           'Elige la actividad y pulsa empezar. Sin cuentas ni configuraciones.',
@@ -179,12 +174,7 @@ class _EnCurso extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    actividad.etiqueta,
-                    style: tema.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  Text(actividad.etiqueta, style: tema.textTheme.titleMedium),
                   Row(
                     children: [
                       Icon(
@@ -455,7 +445,6 @@ class _BannerBorrador extends StatelessWidget {
                   'Sesión sin terminar',
                   style: tema.textTheme.titleSmall?.copyWith(
                     color: tema.colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -620,12 +609,7 @@ class _Consejo extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    titulo,
-                    style: tema.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  Text(titulo, style: tema.textTheme.titleSmall),
                   const SizedBox(height: 4),
                   Text(
                     texto,

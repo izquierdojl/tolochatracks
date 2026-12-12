@@ -19,7 +19,7 @@
 
 ## Decisions
 
-- **Tonos nuevos en `Paleta`, uso solo en claro vía `ColoresRuta`**: `moss700` #5F7238 (5,32:1 sobre blanco, 4,82:1 sobre `pine50`) para `inicio` y `ritmo`; `ochre700` #8A5A24 (5,88:1 / 5,33:1) para `altitud`. En oscuro se conservan `moss400/500` y `ochre400`, ya ≥8:1. Alternativa descartada: oscurecer los tonos existentes, porque cambiaría el aspecto en oscuro y en el SVG de marca.
+- **Tonos nuevos en `Paleta`, uso solo en claro vía `ColoresRuta`**: `moss700` #5F7238 (5,32:1 sobre blanco, 4,82:1 sobre `pine50`) para `inicio` y `ritmo`; `ochre700` #8A5A24 (5,88:1 / 5,33:1) para `altitud`. En oscuro se conservan `moss400/500` y `ochre400`, ya ≥8:1. Alternativa descartada: oscurecer los tonos existentes, porque cambiaría el aspecto en oscuro y en el SVG de marca. Medido tras implementar (script WCAG): antes, `moss500`/`pine50` = 2,21:1 y `ochre600`/`pine50` = 3,69:1; después, `moss700`/`pine50` = 4,82:1 y `ochre700`/`pine50` = 5,33:1; en oscuro, ruta 10,23:1, fin 8,59:1, velocidad 8,22:1 (sin cambio).
 - **Centralizar primero, limpiar después**: se definen `textTheme`, `chipTheme`, `segmentedButtonTheme`, `inputDecorationTheme`, `dialogTheme`, `navigationBarTheme`, botones y `snackBarTheme` con forma en `_construir`; después se retiran solo los `copyWith` exactamente equivalentes, dejando el resto intacto.
 - **Radios del tema, no barrido de literales**: tarjetas y banners ya usan 12/16; se fijan por tema los radios de diálogo (24), input (12) y snackbar, y se deja el resto para los changes de pantalla correspondientes.
 - **Verificar ratios con script** antes/después sobre los pares Paleta/superficie, y dejar constancia de los valores en el PR.
