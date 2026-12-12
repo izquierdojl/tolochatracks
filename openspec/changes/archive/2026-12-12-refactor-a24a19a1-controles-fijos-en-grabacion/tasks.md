@@ -14,4 +14,4 @@
 
 - [x] 3.1 Añadir widget test con superficie pequeña (p. ej. 360×640) que compruebe que Pausar y Finalizar se renderizan en pantalla sin hacer scroll, y que la barra refleja el estado de error
 - [x] 3.2 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 3.3 Comprobación manual en dispositivo/emulador: grabar con bandas visibles (sin señal/pausa automática) y confirmar que las acciones quedan siempre alcanzables
+- [x] 3.3 Comprobación manual en dispositivo/emulador: grabar con bandas visibles (sin señal/pausa automática) y confirmar que las acciones quedan siempre alcanzables
