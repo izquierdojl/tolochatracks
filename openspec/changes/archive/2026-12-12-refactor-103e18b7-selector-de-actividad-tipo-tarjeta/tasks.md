@@ -10,4 +10,4 @@
 
 - [x] 2.1 Actualizar widget tests que buscaban `ChoiceChip` en este selector (grabación y ajustes) conservando las aserciones de comportamiento
 - [x] 2.2 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 2.3 Comprobación manual: inicio con «Senderismo» por defecto y en Ajustes con cada actividad; las cinco opciones son alcanzables y la seleccionada se reconoce sin mirar el color
+- [x] 2.3 Comprobación manual: inicio con «Senderismo» por defecto y en Ajustes con cada actividad; las cinco opciones son alcanzables y la seleccionada se reconoce sin mirar el color
