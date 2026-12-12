@@ -14,4 +14,4 @@
 
 - [x] 3.1 Actualizar widget tests del detalle a los nuevos puntos de acceso (menú ⋮) manteniendo las aserciones de comportamiento
 - [x] 3.2 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 3.3 Comprobación manual en claro y oscuro: la distancia domina la cabecera, no hay datos duplicados y las cuatro acciones siguen alcanzables
+- [x] 3.3 Comprobación manual en claro y oscuro: la distancia domina la cabecera, no hay datos duplicados y las cuatro acciones siguen alcanzables
