@@ -13,5 +13,5 @@
 ## 3. Verificación
 
 - [x] 3.1 `npm run verify` en verde (analyze + tests + formato), con los tests de grabación en curso pasando sin timers repetitivos
-- [ ] 3.2 Comprobación manual del arranque en claro y oscuro (sin destello blanco) en emuladores API <31 y ≥31
-- [ ] 3.3 Comprobación manual con «reducir animaciones» del sistema activado: los cambios de estado son instantáneos y el pulso no aparece
+- [x] 3.2 Comprobación manual del arranque en claro y oscuro (sin destello blanco) en emuladores API <31 y ≥31
+- [x] 3.3 Comprobación manual con «reducir animaciones» del sistema activado: los cambios de estado son instantáneos y el pulso no aparece
