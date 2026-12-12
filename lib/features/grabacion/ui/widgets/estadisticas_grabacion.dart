@@ -13,6 +13,7 @@ class EstadisticasGrabacion extends StatelessWidget {
     final tema = Theme.of(context);
     final usaRitmo = controlador.actividad.usaRitmo;
     final altitud = controlador.altitudActual;
+    final precision = controlador.precisionActual;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -21,7 +22,6 @@ class EstadisticasGrabacion extends StatelessWidget {
             Text(
               formatearDuracion(controlador.duracionActiva),
               style: tema.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w600,
                 letterSpacing: -1,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -77,7 +77,14 @@ class EstadisticasGrabacion extends StatelessWidget {
                     valor: altitud == null ? '—' : formatearMetros(altitud),
                   ),
                 ),
-                const Spacer(),
+                Expanded(
+                  child: _Dato(
+                    etiqueta: 'Precisión',
+                    valor: precision == null
+                        ? '—'
+                        : '±${precision.toStringAsFixed(0)} m',
+                  ),
+                ),
               ],
             ),
           ],
@@ -102,7 +109,6 @@ class _Dato extends StatelessWidget {
         Text(
           valor,
           style: tema.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

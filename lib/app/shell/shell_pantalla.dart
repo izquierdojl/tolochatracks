@@ -7,7 +7,6 @@ import '../../features/grabacion/ui/grabacion_controller.dart';
 import '../../features/grabacion/ui/grabacion_pantalla.dart';
 import '../../features/sesiones/ui/historial_pantalla.dart';
 import 'cabecera_tolocha.dart';
-import 'menu_lateral.dart';
 import 'seccion_app.dart';
 import 'shell_controller.dart';
 
@@ -33,11 +32,6 @@ class _ShellPantallaState extends State<ShellPantalla> {
     super.dispose();
   }
 
-  void _seleccionar(SeccionApp seccion) {
-    _shell.irA(seccion);
-    Navigator.of(context).pop();
-  }
-
   Widget _construir(SeccionApp seccion) => switch (seccion) {
     SeccionApp.grabar => const GrabacionPantalla(),
     SeccionApp.historial => const HistorialPantalla(),
@@ -51,9 +45,46 @@ class _ShellPantallaState extends State<ShellPantalla> {
       child: Consumer<ShellController>(
         builder: (context, shell, _) => Scaffold(
           appBar: AppBar(title: const CabeceraTolocha()),
-          drawer: MenuLateral(
-            seccion: shell.seccion,
-            onSeleccionar: _seleccionar,
+          bottomNavigationBar: Consumer<GrabacionController>(
+            builder: (context, grabacion, _) {
+              final grabando =
+                  grabacion.estado == EstadoGrabacion.iniciando ||
+                  grabacion.estado == EstadoGrabacion.grabando ||
+                  grabacion.estado == EstadoGrabacion.pausado ||
+                  grabacion.estado == EstadoGrabacion.pausadoAutomatico ||
+                  grabacion.estado == EstadoGrabacion.guardando;
+              Widget icono(SeccionApp destino, bool seleccionado) {
+                final icono = Icon(
+                  seleccionado
+                      ? SeccionApp.iconoSeleccionado(destino)
+                      : SeccionApp.icono(destino),
+                );
+                return destino == SeccionApp.grabar
+                    ? Badge(
+                        isLabelVisible: grabando,
+                        smallSize: 8,
+                        child: icono,
+                      )
+                    : icono;
+              }
+
+              return NavigationBar(
+                selectedIndex: SeccionApp.values.indexOf(shell.seccion),
+                onDestinationSelected: (indice) =>
+                    shell.irA(SeccionApp.values[indice]),
+                destinations: [
+                  for (final destino in SeccionApp.values)
+                    NavigationDestination(
+                      icon: icono(destino, false),
+                      selectedIcon: icono(destino, true),
+                      label: destino.titulo,
+                      tooltip: destino == SeccionApp.grabar && grabando
+                          ? 'Grabar (grabación en curso)'
+                          : destino.titulo,
+                    ),
+                ],
+              );
+            },
           ),
           body: Column(
             children: [

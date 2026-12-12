@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/shell/seccion_app.dart';
+import '../../../app/shell/shell_controller.dart';
 import '../../../app/theme/actividad_visual.dart';
 import '../../../core/models/actividad.dart';
 import '../../../core/models/estadisticas_ruta.dart';
 import '../../../core/models/sesion.dart';
 import '../../../core/utilidades/formato.dart';
+import '../../../core/widgets/miniatura_trazado.dart';
 import '../../compartir/ui/compartir_controller.dart';
 import '../../exportacion/ui/acciones_exportacion.dart';
 import '../../exportacion/ui/exportacion_controller.dart';
@@ -44,6 +47,23 @@ class _ListaHistorial extends StatelessWidget {
     final compartir = context.watch<CompartirController>();
     final sesiones = historial.sesionesFiltradas;
     final pendientes = historial.sesionesPendientes.length;
+    final tarjetas = <Widget>[];
+    String? grupoPrevio;
+    for (final sesion in sesiones) {
+      final grupo = etiquetaGrupoFecha(sesion.inicio);
+      if (grupo != grupoPrevio) {
+        tarjetas.add(_CabeceraGrupo(etiqueta: grupo));
+        grupoPrevio = grupo;
+      }
+      tarjetas.add(
+        _TarjetaSesion(
+          sesion: sesion,
+          estadisticas: historial.estadisticas(sesion),
+          compartir: compartir,
+        ),
+      );
+      tarjetas.add(const SizedBox(height: 10));
+    }
     return RefreshIndicator(
       onRefresh: historial.cargar,
       child: ListView(
@@ -125,15 +145,28 @@ class _ListaHistorial extends StatelessWidget {
           if (sesiones.isEmpty)
             _FiltroVacio(actividad: historial.filtro)
           else
-            for (final sesion in sesiones) ...[
-              _TarjetaSesion(
-                sesion: sesion,
-                estadisticas: historial.estadisticas(sesion),
-                compartir: compartir,
-              ),
-              const SizedBox(height: 10),
-            ],
+            ...tarjetas,
         ],
+      ),
+    );
+  }
+}
+
+class _CabeceraGrupo extends StatelessWidget {
+  const _CabeceraGrupo({required this.etiqueta});
+
+  final String etiqueta;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+      child: Text(
+        etiqueta.toUpperCase(),
+        style: tema.textTheme.labelSmall?.copyWith(
+          color: tema.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -151,12 +184,7 @@ class _Resumen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          valor,
-          style: tema.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Text(valor, style: tema.textTheme.titleMedium),
         Text(
           etiqueta,
           style: tema.textTheme.bodySmall?.copyWith(
@@ -199,14 +227,10 @@ class _TarjetaSesion extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(sesion.actividad.icono, color: color),
+                    MiniaturaTrazado(
+                      puntos: sesion.puntos,
+                      iconoFallback: sesion.actividad.icono,
+                      colorFallback: color,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -215,9 +239,7 @@ class _TarjetaSesion extends StatelessWidget {
                         children: [
                           Text(
                             sesion.actividad.etiqueta,
-                            style: tema.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: tema.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -377,6 +399,12 @@ class _HistorialVacio extends StatelessWidget {
                 color: tema.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.tonal(
+              onPressed: () =>
+                  context.read<ShellController>().irA(SeccionApp.grabar),
+              child: const Text('Empezar mi primera ruta'),
             ),
           ],
         ),

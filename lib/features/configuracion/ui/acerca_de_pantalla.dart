@@ -52,12 +52,7 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
                   height: 72,
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'TolochaTracks',
-                  style: tema.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('TolochaTracks', style: tema.textTheme.headlineSmall),
                 FutureBuilder<PackageInfo>(
                   future: _info,
                   builder: (context, snapshot) {
@@ -95,9 +90,7 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
                       const SizedBox(width: 8),
                       Text(
                         'Buscar actualizaciones',
-                        style: tema.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: tema.textTheme.titleSmall,
                       ),
                     ],
                   ),
@@ -164,12 +157,7 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
                         color: tema.colorScheme.tertiary,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Privacidad',
-                        style: tema.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      Text('Privacidad', style: tema.textTheme.titleSmall),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -286,8 +274,6 @@ class _Seccion extends StatelessWidget {
         titulo.toUpperCase(),
         style: tema.textTheme.labelSmall?.copyWith(
           color: tema.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.8,
         ),
       ),
     );

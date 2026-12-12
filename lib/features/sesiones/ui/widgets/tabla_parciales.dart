@@ -61,12 +61,7 @@ class _TablaParcialesState extends State<TablaParciales> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Parciales',
-                    style: tema.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: Text('Parciales', style: tema.textTheme.titleMedium),
                 ),
                 if (widget.onConfigurar != null)
                   IconButton(
@@ -192,7 +187,6 @@ class _Cabecera extends StatelessWidget {
     final tema = Theme.of(context);
     final estilo = tema.textTheme.labelSmall?.copyWith(
       color: tema.colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w600,
       letterSpacing: 0.4,
     );
     final estiloUnidad = estilo?.copyWith(

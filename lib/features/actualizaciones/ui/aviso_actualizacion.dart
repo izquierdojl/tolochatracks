@@ -32,9 +32,7 @@ class AvisoActualizacion extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Nueva versión disponible',
-                    style: tema.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: tema.textTheme.titleSmall,
                   ),
                 ),
               ],

@@ -12,10 +12,12 @@ abstract final class Paleta {
   static const pine200 = Color(0xFFBCD2C4);
   static const pine100 = Color(0xFFDEEAE2);
   static const pine50 = Color(0xFFF0F5F1);
+  static const ochre700 = Color(0xFF8A5A24);
   static const ochre600 = Color(0xFFA67430);
   static const ochre500 = Color(0xFFC0883E);
   static const ochre400 = Color(0xFFD3A568);
   static const ochre300 = Color(0xFFE2C091);
+  static const moss700 = Color(0xFF5F7238);
   static const moss500 = Color(0xFF9AAE63);
   static const moss400 = Color(0xFFB4C47E);
 }
@@ -91,6 +93,52 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: colores,
       fontFamily: 'Inter',
+      textTheme: TextTheme(
+        displaySmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 36,
+          fontWeight: FontWeight.w600,
+          color: texto,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 28,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.5,
+          color: texto,
+        ),
+        headlineSmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 24,
+          fontWeight: FontWeight.w600,
+          color: texto,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          color: texto,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: texto,
+        ),
+        titleSmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: texto,
+        ),
+        labelSmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
+          color: texto,
+        ),
+      ),
       scaffoldBackgroundColor: superficie,
       appBarTheme: AppBarTheme(
         backgroundColor: superficie,
@@ -110,21 +158,43 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      navigationDrawerTheme: NavigationDrawerThemeData(
+      navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colores.surfaceContainer,
         indicatorColor: colores.secondaryContainer,
+        elevation: 0,
       ),
-      snackBarTheme: const SnackBarThemeData(
+      chipTheme: ChipThemeData(
+        showCheckmark: false,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStateProperty.all(const Size(64, 48)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStateProperty.all(const Size(64, 48)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       extensions: [
         ColoresRuta(
           ruta: oscuro ? Paleta.moss400 : Paleta.pine600,
-          inicio: Paleta.moss500,
+          inicio: oscuro ? Paleta.moss500 : Paleta.moss700,
           fin: Paleta.ochre400,
-          altitud: oscuro ? Paleta.ochre400 : Paleta.ochre600,
+          altitud: oscuro ? Paleta.ochre400 : Paleta.ochre700,
           velocidad: oscuro ? Paleta.pine300 : Paleta.pine500,
-          ritmo: Paleta.moss500,
+          ritmo: oscuro ? Paleta.moss500 : Paleta.moss700,
         ),
       ],
     );

@@ -127,6 +127,17 @@ String formatearFechaHora(DateTime fecha) {
   return '${formatearFecha(local)} · $hora:$minuto';
 }
 
+String etiquetaGrupoFecha(DateTime fecha) {
+  final local = fecha.toLocal();
+  final ahora = DateTime.now();
+  bool mismoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+  if (mismoDia(local, ahora)) return 'Hoy';
+  if (mismoDia(local, ahora.subtract(const Duration(days: 1)))) return 'Ayer';
+  final mes = _meses[local.month - 1];
+  return '${mes[0].toUpperCase()}${mes.substring(1)} ${local.year}';
+}
+
 String formatearHora(DateTime fecha) {
   final local = fecha.toLocal();
   final hora = local.hour.toString().padLeft(2, '0');

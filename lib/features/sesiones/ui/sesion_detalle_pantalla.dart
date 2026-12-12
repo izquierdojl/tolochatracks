@@ -214,11 +214,6 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Cambiar actividad',
-            onPressed: _eliminando ? null : _cambiarActividad,
-            icon: const Icon(Icons.swap_horiz),
-          ),
-          IconButton(
             tooltip: 'Compartir ruta',
             onPressed: compartir.compartiendo ? null : _compartir,
             icon: compartiendo
@@ -240,16 +235,48 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                   )
                 : const Icon(Icons.file_download_outlined),
           ),
-          IconButton(
-            tooltip: 'Eliminar ruta',
-            onPressed: _eliminando ? null : _eliminar,
-            icon: _eliminando
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.delete_outline),
+          PopupMenuButton<String>(
+            tooltip: 'Más acciones',
+            enabled: !_eliminando,
+            onSelected: (accion) {
+              if (accion == 'cambiar') {
+                _cambiarActividad();
+              } else if (accion == 'eliminar') {
+                _eliminar();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem<String>(
+                value: 'cambiar',
+                child: Row(
+                  children: [
+                    Icon(Icons.swap_horiz),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Cambiar actividad')),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'eliminar',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Eliminar ruta',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -280,9 +307,7 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                     children: [
                       Text(
                         sesion.actividad.etiqueta,
-                        style: tema.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: tema.textTheme.titleLarge,
                       ),
                       Text(
                         formatearFechaHora(sesion.inicio),
@@ -313,10 +338,27 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                       ],
                       const SizedBox(height: 10),
                       Text(
-                        formatearDuracion(sesion.duracionActiva),
-                        style: tema.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.5,
+                        'Distancia',
+                        style: tema.textTheme.labelSmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        formatearDistancia(_estadisticas.distanciaMetros),
+                        style: tema.textTheme.headlineMedium,
+                      ),
+                      Text(
+                        usaRitmo
+                            ? 'Ritmo medio ${formatearRitmo(_estadisticas.velocidadMedia)}'
+                            : 'Velocidad media ${formatearVelocidad(_estadisticas.velocidadMedia)}',
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        'Tiempo activo ${formatearDuracion(sesion.duracionActiva)}',
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -342,24 +384,9 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                 children: [
                   _FilaDatos(
                     izquierda: _Dato(
-                      etiqueta: 'Distancia',
-                      valor: formatearDistancia(_estadisticas.distanciaMetros),
-                      icono: Icons.straighten,
-                    ),
-                    derecha: _Dato(
                       etiqueta: 'Tiempo activo',
                       valor: formatearDuracion(sesion.duracionActiva),
                       icono: Icons.timer_outlined,
-                    ),
-                  ),
-                  const Divider(height: 28),
-                  _FilaDatos(
-                    izquierda: _Dato(
-                      etiqueta: usaRitmo ? 'Ritmo medio' : 'Velocidad media',
-                      valor: usaRitmo
-                          ? formatearRitmo(_estadisticas.velocidadMedia)
-                          : formatearVelocidad(_estadisticas.velocidadMedia),
-                      icono: usaRitmo ? Icons.speed : Icons.speed,
                     ),
                     derecha: _Dato(
                       etiqueta: 'Velocidad máxima',
@@ -524,12 +551,7 @@ class _Dato extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                valor,
-                style: tema.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(valor, style: tema.textTheme.titleMedium),
               Text(
                 etiqueta,
                 style: tema.textTheme.bodySmall?.copyWith(

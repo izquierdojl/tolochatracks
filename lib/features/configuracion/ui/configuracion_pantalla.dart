@@ -120,12 +120,7 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Tema',
-                  style: tema.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('Tema', style: tema.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   '«Sistema» sigue el modo claro u oscuro del dispositivo.',
@@ -225,7 +220,6 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
                   initialValue: configuracion.proveedorMapas,
                   decoration: const InputDecoration(
                     labelText: 'Proveedor de teselas',
-                    border: OutlineInputBorder(),
                   ),
                   items: [
                     for (final proveedor in ProveedorMapas.values)
@@ -265,12 +259,7 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Actividad por defecto',
-                  style: tema.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('Actividad por defecto', style: tema.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   'Es la que aparece seleccionada al abrir la app. Puedes '
@@ -296,12 +285,7 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Calidad GPS',
-                  style: tema.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('Calidad GPS', style: tema.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   'La app ajusta la frecuencia de captura y el filtro. La '
@@ -348,9 +332,7 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
               children: [
                 Text(
                   'Si olvidas detener la grabación',
-                  style: tema.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: tema.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -410,9 +392,7 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
                     const SizedBox(width: 8),
                     Text(
                       'Grabación en segundo plano',
-                      style: tema.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: tema.textTheme.titleSmall,
                     ),
                   ],
                 ),
@@ -483,9 +463,7 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
                     const SizedBox(width: 8),
                     Text(
                       'Avisos de versión nueva',
-                      style: tema.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: tema.textTheme.titleSmall,
                     ),
                   ],
                 ),
@@ -553,8 +531,6 @@ class _Seccion extends StatelessWidget {
         titulo.toUpperCase(),
         style: tema.textTheme.labelSmall?.copyWith(
           color: tema.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.8,
         ),
       ),
     );

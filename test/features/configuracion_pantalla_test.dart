@@ -123,21 +123,27 @@ void main() {
 
     expect(find.text('Actividad por defecto'), findsOneWidget);
     expect(
-      tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Correr'))
-          .selected,
-      isTrue,
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.selected == true &&
+            w.properties.label == 'Correr',
+      ),
+      findsOneWidget,
     );
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Bicicleta'));
+    await tester.tap(find.text('Bicicleta'));
     await tester.pumpAndSettle();
 
     expect(controlador.actividadPorDefecto, Actividad.bicicleta);
     expect(
-      tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Bicicleta'))
-          .selected,
-      isTrue,
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.selected == true &&
+            w.properties.label == 'Bicicleta',
+      ),
+      findsOneWidget,
     );
   });
 

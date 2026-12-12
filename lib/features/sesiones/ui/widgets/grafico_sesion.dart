@@ -52,26 +52,14 @@ class _GraficoSesionState extends State<GraficoSesion> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Gráficos',
-              style: tema.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Gráficos', style: tema.textTheme.titleMedium),
             const SizedBox(height: 12),
-            _Desplegable<MetricaGrafico>(
+            _FilaChips<MetricaGrafico>(
               clave: const Key('grafico-metrica'),
-              etiqueta: 'Métrica',
+              valores: MetricaGrafico.values,
+              etiquetaDe: (metrica) => metrica.etiqueta,
               valor: _metrica,
-              opciones: [
-                for (final metrica in MetricaGrafico.values)
-                  DropdownMenuItem(
-                    value: metrica,
-                    child: Text(metrica.etiqueta),
-                  ),
-              ],
               onChanged: (metrica) {
-                if (metrica == null) return;
                 setState(() {
                   _metrica = metrica;
                   if (metrica == MetricaGrafico.distancia ||
@@ -83,21 +71,16 @@ class _GraficoSesionState extends State<GraficoSesion> {
             ),
             if (_metrica != MetricaGrafico.minutos) ...[
               const SizedBox(height: 10),
-              _Desplegable<EjeX>(
+              _FilaChips<EjeX>(
                 clave: const Key('grafico-eje-x'),
-                etiqueta: 'Eje X',
+                valores: EjeX.values,
+                etiquetaDe: (eje) => eje.etiqueta,
                 valor: _ejeX,
                 ayuda: _metrica == MetricaGrafico.distancia
                     ? 'La distancia se dibuja frente al tiempo.'
                     : null,
-                opciones: [
-                  for (final eje in EjeX.values)
-                    DropdownMenuItem(value: eje, child: Text(eje.etiqueta)),
-                ],
                 onChanged: _admiteEjeX
-                    ? (eje) {
-                        if (eje != null) setState(() => _ejeX = eje);
-                      }
+                    ? (eje) => setState(() => _ejeX = eje)
                     : null,
               ),
             ],
@@ -168,46 +151,57 @@ class _GraficoSesionState extends State<GraficoSesion> {
   };
 }
 
-class _Desplegable<T> extends StatelessWidget {
-  const _Desplegable({
+class _FilaChips<T> extends StatelessWidget {
+  const _FilaChips({
     required this.clave,
-    required this.etiqueta,
+    required this.valores,
+    required this.etiquetaDe,
     required this.valor,
-    required this.opciones,
     required this.onChanged,
     this.ayuda,
   });
 
   final Key clave;
-  final String etiqueta;
+  final List<T> valores;
+  final String Function(T) etiquetaDe;
   final T valor;
-  final List<DropdownMenuItem<T>> opciones;
-  final ValueChanged<T?>? onChanged;
+  final ValueChanged<T>? onChanged;
   final String? ayuda;
 
   @override
   Widget build(BuildContext context) {
-    return InputDecorator(
-      decoration: InputDecoration(
-        labelText: etiqueta,
-        border: const OutlineInputBorder(),
-        isDense: true,
-        helperText: ayuda,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
+    final tema = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
           key: clave,
-          value: valor,
-          isDense: true,
-          isExpanded: true,
-          items: opciones,
-          onChanged: onChanged,
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < valores.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(etiquetaDe(valores[i])),
+                  selected: valores[i] == valor,
+                  onSelected: onChanged == null
+                      ? null
+                      : (_) => onChanged!(valores[i]),
+                ),
+              ],
+            ],
+          ),
         ),
-      ),
+        if (ayuda != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            ayuda!,
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -307,7 +301,26 @@ class _GraficoLinea extends StatelessWidget {
             ),
           ),
         ),
-        lineTouchData: const LineTouchData(enabled: false),
+        lineTouchData: LineTouchData(
+          enabled: true,
+          handleBuiltInTouches: true,
+          touchTooltipData: LineTouchTooltipData(
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            tooltipBorderRadius: BorderRadius.circular(8),
+            getTooltipColor: (_) => tema.colorScheme.surfaceContainer,
+            getTooltipItems: (spots) => [
+              for (final spot in spots)
+                LineTooltipItem(
+                  _textoTooltip(spot.y),
+                  tema.textTheme.labelMedium!.copyWith(
+                    color: tema.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ),
         lineBarsData: [
           LineChartBarData(
             spots: [
@@ -330,6 +343,13 @@ class _GraficoLinea extends StatelessWidget {
       duration: const Duration(milliseconds: 220),
     );
   }
+
+  String _textoTooltip(double valor) => switch (metrica) {
+    MetricaGrafico.distancia => '${_numero(valor, 1)} km',
+    MetricaGrafico.velocidad => '${_numero(valor, 1)} km/h',
+    MetricaGrafico.altitud => '${valor.round()} m',
+    MetricaGrafico.minutos => '${valor.round()} m',
+  };
 
   String _etiquetaY(double valor) => switch (metrica) {
     MetricaGrafico.distancia => _numero(valor, 1),
@@ -408,7 +428,24 @@ class _GraficoMinutos extends StatelessWidget {
             ),
           ),
         ),
-        barTouchData: BarTouchData(enabled: false),
+        barTouchData: BarTouchData(
+          enabled: true,
+          handleBuiltInTouches: true,
+          touchTooltipData: BarTouchTooltipData(
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            tooltipBorderRadius: BorderRadius.circular(8),
+            getTooltipColor: (_) => tema.colorScheme.surfaceContainer,
+            getTooltipItem: (grupo, indiceGrupo, rod, indiceRod) =>
+                BarTooltipItem(
+                  '${rod.toY.round()} m',
+                  tema.textTheme.labelMedium!.copyWith(
+                    color: tema.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+          ),
+        ),
         barGroups: [
           for (final dato in datos)
             BarChartGroupData(
