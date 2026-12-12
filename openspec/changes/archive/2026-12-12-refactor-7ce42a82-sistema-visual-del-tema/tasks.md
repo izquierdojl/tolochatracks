@@ -11,4 +11,4 @@
 
 - [x] 2.1 Comprobar con script los ratios de contraste de los pares Paleta/superficie antes y después, y registrar los valores en el PR
 - [x] 2.2 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 2.3 Revisión visual en emulador/dispositivo en claro y oscuro: inicio de grabación, grabación en curso, historial, detalle, ajustes y acerca de
+- [x] 2.3 Revisión visual en emulador/dispositivo en claro y oscuro: inicio de grabación, grabación en curso, historial, detalle, ajustes y acerca de
