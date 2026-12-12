@@ -1005,7 +1005,7 @@ void main() {
 
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Bicicleta'));
+    await tester.tap(find.text('Bicicleta'));
     await tester.pumpAndSettle();
     expect(app.configuracion.actividadPorDefecto, Actividad.bicicleta);
 
@@ -1014,13 +1014,16 @@ void main() {
 
     expect(app.grabacion.actividad, Actividad.bicicleta);
     expect(
-      tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Bicicleta'))
-          .selected,
-      isTrue,
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.selected == true &&
+            w.properties.label == 'Bicicleta',
+      ),
+      findsOneWidget,
     );
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Caminar'));
+    await tester.tap(find.text('Caminar'));
     await tester.pumpAndSettle();
     expect(app.grabacion.actividad, Actividad.caminar);
     expect(app.configuracion.actividadPorDefecto, Actividad.bicicleta);
