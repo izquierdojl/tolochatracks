@@ -15,4 +15,4 @@
 
 - [x] 3.1 Actualizar widget tests que navegaban vía drawer para usar la barra inferior, sin debilitar aserciones
 - [x] 3.2 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 3.3 Comprobación manual: cambiar entre las tres secciones conserva el estado de cada pantalla (IndexedStack), y el indicador aparece/desaparece al grabar/finalizar
+- [x] 3.3 Comprobación manual: cambiar entre las tres secciones conserva el estado de cada pantalla (IndexedStack), y el indicador aparece/desaparece al grabar/finalizar
