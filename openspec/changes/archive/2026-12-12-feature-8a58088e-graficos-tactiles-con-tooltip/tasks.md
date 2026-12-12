@@ -15,4 +15,4 @@
 
 - [x] 3.1 Actualizar `grafico_sesion_test.dart` a los chips y cubrir que arrastrar sobre la gráfica no produce errores y ofrece datos de tooltip
 - [x] 3.2 `npm run verify` en verde (analyze + tests + formato)
-- [ ] 3.3 Comprobación manual: arrastrar en velocidad por distancia y en altitud por tiempo comprobando comas decimales y unidades; cambiar de métrica a «Por minuto» sin datos muestra el estado vacío correcto
+- [x] 3.3 Comprobación manual: arrastrar en velocidad por distancia y en altitud por tiempo comprobando comas decimales y unidades; cambiar de métrica a «Por minuto» sin datos muestra el estado vacío correcto
