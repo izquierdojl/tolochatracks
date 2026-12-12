@@ -33,6 +33,9 @@ class GrabacionPantalla extends StatelessWidget {
         controlador.estado == EstadoGrabacion.grabando ||
         controlador.estado == EstadoGrabacion.pausado ||
         controlador.estado == EstadoGrabacion.error;
+    if (enCurso) {
+      return _EnCurso(controlador: controlador, proveedorMapas: proveedorMapas);
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
@@ -43,8 +46,6 @@ class GrabacionPantalla extends StatelessWidget {
         ],
         if (controlador.estado == EstadoGrabacion.iniciando)
           const _PreparandoGps()
-        else if (enCurso)
-          _EnCurso(controlador: controlador, proveedorMapas: proveedorMapas)
         else
           _Inicio(controlador: controlador),
       ],
@@ -156,220 +157,276 @@ class _EnCurso extends StatelessWidget {
         : 'Grabando';
     final precision = controlador.precisionActual;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: actividad.color(context).withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(actividad.icono, color: actividad.color(context)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            children: [
+              Row(
                 children: [
-                  Text(actividad.etiqueta, style: tema.textTheme.titleMedium),
-                  Row(
-                    children: [
-                      Icon(
-                        enPausa
-                            ? Icons.pause_circle_outline
-                            : conError
-                            ? Icons.error_outline
-                            : Icons.circle,
-                        size: 12,
-                        color: enPausa || conError
-                            ? tema.colorScheme.error
-                            : tema.colorScheme.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        precision == null
-                            ? estadoTexto
-                            : '$estadoTexto · ±${precision.toStringAsFixed(0)} m',
-                        style: tema.textTheme.bodySmall?.copyWith(
-                          color: tema.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: actividad.color(context).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      actividad.icono,
+                      color: actividad.color(context),
+                    ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          actividad.etiqueta,
+                          style: tema.textTheme.titleMedium,
+                        ),
+                        Row(
+                          children: [
+                            Icon(
+                              enPausa
+                                  ? Icons.pause_circle_outline
+                                  : conError
+                                  ? Icons.error_outline
+                                  : Icons.circle,
+                              size: 12,
+                              color: enPausa || conError
+                                  ? tema.colorScheme.error
+                                  : tema.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                precision == null
+                                    ? estadoTexto
+                                    : '$estadoTexto · ±${precision.toStringAsFixed(0)} m',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tema.textTheme.bodySmall?.copyWith(
+                                  color: tema.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (controlador.inicio != null)
+                    Text(
+                      'Inicio ${formatearHora(controlador.inicio!)}',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
-            ),
-            if (controlador.inicio != null)
+              if (!enPausa && !conError && controlador.sinSenal) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.satellite_alt,
+                  texto:
+                      'Aún no hay señal suficiente. Puedes seguir moviéndote; los '
+                      'puntos se guardarán cuando el GPS mejore.',
+                ),
+              ],
+              if (!enPausa &&
+                  !conError &&
+                  !controlador.sinSenal &&
+                  controlador.senalDebil) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.signal_cellular_alt,
+                  texto:
+                      'Señal débil: la distancia y la velocidad pueden ser '
+                      'imprecisas.',
+                ),
+              ],
+              if (controlador.enPausaAutomatica) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.pause_circle_outline,
+                  texto: controlador.pausaAutomaticaPorVelocidad
+                      ? 'Pausa automática: velocidad imposible para esta actividad. '
+                            'El tiempo y la distancia no avanzan y se reanudará si '
+                            'vuelves a moverte a ritmo de la actividad.'
+                      : 'Pausa automática: sin movimiento. El tiempo y la distancia '
+                            'no avanzan y se reanudará sola al moverte.',
+                ),
+              ] else if (enPausa) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.pause,
+                  texto:
+                      'La grabación está en pausa. El tiempo y la distancia no '
+                      'avanzan.',
+                ),
+              ],
+              if (!enPausa && controlador.avisoInmovilidad) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.pause_circle_outline,
+                  texto:
+                      'Sin movimiento y la grabación sigue activa. Puedes pausar '
+                      'o finalizar cuando quieras.',
+                ),
+              ],
+              if (!enPausa && controlador.avisoVelocidadImposible) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.speed,
+                  texto:
+                      'Velocidad imposible para esta actividad y la grabación '
+                      'sigue activa.',
+                ),
+              ],
+              if (controlador.avisoNotificaciones) ...[
+                const SizedBox(height: 12),
+                _Banda(
+                  icono: Icons.notifications_off_outlined,
+                  texto:
+                      'Notificaciones desactivadas: la grabación sigue, pero el '
+                      'aviso del servicio puede no verse.',
+                ),
+              ],
+              if (conError && controlador.mensajeError != null) ...[
+                const SizedBox(height: 12),
+                _AvisoError(controlador: controlador, permiteReintentar: true),
+              ],
+              if (controlador.puntos.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                MapaRuta(puntos: controlador.puntos, altura: 220, seguir: true),
+              ],
+              const SizedBox(height: 16),
+              EstadisticasGrabacion(controlador: controlador),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => _confirmarDescartar(context, controlador),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Descartar grabación'),
+                ),
+              ),
+              const SizedBox(height: 8),
               Text(
-                'Inicio ${formatearHora(controlador.inicio!)}',
+                '${controlador.puntos.length} puntos · precisión y distancia '
+                'filtradas automáticamente',
                 style: tema.textTheme.bodySmall?.copyWith(
                   color: tema.colorScheme.onSurfaceVariant,
                 ),
-              ),
-          ],
-        ),
-        if (!enPausa && !conError && controlador.sinSenal) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.satellite_alt,
-            texto:
-                'Aún no hay señal suficiente. Puedes seguir moviéndote; los '
-                'puntos se guardarán cuando el GPS mejore.',
-          ),
-        ],
-        if (!enPausa &&
-            !conError &&
-            !controlador.sinSenal &&
-            controlador.senalDebil) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.signal_cellular_alt,
-            texto:
-                'Señal débil: la distancia y la velocidad pueden ser '
-                'imprecisas.',
-          ),
-        ],
-        if (controlador.enPausaAutomatica) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.pause_circle_outline,
-            texto: controlador.pausaAutomaticaPorVelocidad
-                ? 'Pausa automática: velocidad imposible para esta actividad. '
-                      'El tiempo y la distancia no avanzan y se reanudará si '
-                      'vuelves a moverte a ritmo de la actividad.'
-                : 'Pausa automática: sin movimiento. El tiempo y la distancia '
-                      'no avanzan y se reanudará sola al moverte.',
-          ),
-        ] else if (enPausa) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.pause,
-            texto:
-                'La grabación está en pausa. El tiempo y la distancia no '
-                'avanzan.',
-          ),
-        ],
-        if (!enPausa && controlador.avisoInmovilidad) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.pause_circle_outline,
-            texto:
-                'Sin movimiento y la grabación sigue activa. Puedes pausar '
-                'o finalizar cuando quieras.',
-          ),
-        ],
-        if (!enPausa && controlador.avisoVelocidadImposible) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.speed,
-            texto:
-                'Velocidad imposible para esta actividad y la grabación '
-                'sigue activa.',
-          ),
-        ],
-        if (controlador.avisoNotificaciones) ...[
-          const SizedBox(height: 12),
-          _Banda(
-            icono: Icons.notifications_off_outlined,
-            texto:
-                'Notificaciones desactivadas: la grabación sigue, pero el '
-                'aviso del servicio puede no verse.',
-          ),
-        ],
-        if (conError && controlador.mensajeError != null) ...[
-          const SizedBox(height: 12),
-          _AvisoError(controlador: controlador, permiteReintentar: true),
-        ],
-        if (controlador.puntos.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          MapaRuta(puntos: controlador.puntos, altura: 220, seguir: true),
-        ],
-        const SizedBox(height: 16),
-        EstadisticasGrabacion(controlador: controlador),
-        const SizedBox(height: 16),
-        if (!conError)
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: enPausa
-                      ? controlador.reanudar
-                      : controlador.pausar,
-                  icon: Icon(enPausa ? Icons.play_arrow : Icons.pause),
-                  label: Text(enPausa ? 'Reanudar' : 'Pausar'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _confirmarFinalizar(context, controlador),
-                  icon: const Icon(Icons.stop_rounded),
-                  label: const Text('Finalizar'),
-                ),
+                textAlign: TextAlign.center,
               ),
             ],
-          )
-        else if (controlador.errorGuardado)
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => _confirmarFinalizar(context, controlador),
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Guardar de nuevo'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _confirmarDescartar(context, controlador),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Descartar'),
-                ),
-              ),
-            ],
-          )
-        else
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: controlador.reanudar,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _confirmarFinalizar(context, controlador),
-                  icon: const Icon(Icons.stop_rounded),
-                  label: const Text('Finalizar'),
-                ),
-              ),
-            ],
-          ),
-        const SizedBox(height: 8),
-        Center(
-          child: TextButton.icon(
-            onPressed: () => _confirmarDescartar(context, controlador),
-            icon: const Icon(Icons.delete_outline, size: 18),
-            label: const Text('Descartar grabación'),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          '${controlador.puntos.length} puntos · precisión y distancia '
-          'filtradas automáticamente',
-          style: tema.textTheme.bodySmall?.copyWith(
-            color: tema.colorScheme.onSurfaceVariant,
-          ),
-          textAlign: TextAlign.center,
+        _BarraAccionesGrabacion(
+          controlador: controlador,
+          enPausa: enPausa,
+          conError: conError,
         ),
       ],
+    );
+  }
+}
+
+class _BarraAccionesGrabacion extends StatelessWidget {
+  const _BarraAccionesGrabacion({
+    required this.controlador,
+    required this.enPausa,
+    required this.conError,
+  });
+
+  final GrabacionController controlador;
+  final bool enPausa;
+  final bool conError;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        border: Border(
+          top: BorderSide(
+            color: tema.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: !conError
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: enPausa
+                            ? controlador.reanudar
+                            : controlador.pausar,
+                        icon: Icon(enPausa ? Icons.play_arrow : Icons.pause),
+                        label: Text(enPausa ? 'Reanudar' : 'Pausar'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () =>
+                            _confirmarFinalizar(context, controlador),
+                        icon: const Icon(Icons.stop_rounded),
+                        label: const Text('Finalizar'),
+                      ),
+                    ),
+                  ],
+                )
+              : controlador.errorGuardado
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () =>
+                            _confirmarFinalizar(context, controlador),
+                        icon: const Icon(Icons.save_outlined),
+                        label: const Text('Guardar de nuevo'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _confirmarDescartar(context, controlador),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Descartar'),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: controlador.reanudar,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _confirmarFinalizar(context, controlador),
+                        icon: const Icon(Icons.stop_rounded),
+                        label: const Text('Finalizar'),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }

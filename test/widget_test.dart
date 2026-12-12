@@ -261,7 +261,7 @@ void main() {
     );
     await tester.pump();
     expect(find.textContaining('Grabando'), findsOneWidget);
-    expect(find.textContaining('±5 m'), findsOneWidget);
+    expect(find.textContaining('±5 m'), findsWidgets);
     expect(find.text('Pausar'), findsOneWidget);
     expect(find.byType(MapaRuta), findsOneWidget);
     expect(app.grabacion.estado, EstadoGrabacion.grabando);
@@ -1398,7 +1398,7 @@ void main() {
     await app.ubicacion.emitir(punto(8));
     await app.ubicacion.emitir(punto(8));
     await tester.pump();
-    expect(find.textContaining('±8 m'), findsOneWidget);
+    expect(find.textContaining('±8 m'), findsWidgets);
     expect(find.textContaining('Señal débil'), findsNothing);
 
     await app.ubicacion.emitir(punto(35));

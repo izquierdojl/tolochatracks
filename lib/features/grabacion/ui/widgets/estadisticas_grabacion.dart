@@ -13,6 +13,7 @@ class EstadisticasGrabacion extends StatelessWidget {
     final tema = Theme.of(context);
     final usaRitmo = controlador.actividad.usaRitmo;
     final altitud = controlador.altitudActual;
+    final precision = controlador.precisionActual;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -76,7 +77,14 @@ class EstadisticasGrabacion extends StatelessWidget {
                     valor: altitud == null ? '—' : formatearMetros(altitud),
                   ),
                 ),
-                const Spacer(),
+                Expanded(
+                  child: _Dato(
+                    etiqueta: 'Precisión',
+                    valor: precision == null
+                        ? '—'
+                        : '±${precision.toStringAsFixed(0)} m',
+                  ),
+                ),
               ],
             ),
           ],

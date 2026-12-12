@@ -138,4 +138,42 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'los controles principales quedan visibles en pantalla baja sin scroll',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final ubicacion = ServicioUbicacionFalso();
+      final grabacion = GrabacionController(
+        ubicacion: ubicacion,
+        repositorio: RepositorioSesionesFalso(),
+      );
+      addTearDown(() async {
+        grabacion.dispose();
+        await ubicacion.cerrar();
+      });
+      final configuracion = await configuracionSinMapas();
+
+      await tester.runAsync(() async {
+        await grabacion.iniciar();
+        await ubicacion.emitir(punto(0, 0, 0));
+        await ubicacion.emitir(punto(0, 0, 0));
+        for (var s = 1; s <= 10; s++) {
+          await ubicacion.emitir(punto(s, s * 1.4, 1.4));
+        }
+        await Future<void>.delayed(Duration.zero);
+      });
+      expect(grabacion.estado, EstadoGrabacion.grabando);
+
+      await montar(tester, grabacion, configuracion);
+      tester.view.physicalSize = const Size(360, 640);
+      await tester.pump();
+
+      expect(find.text('Pausar'), findsOneWidget);
+      expect(find.text('Finalizar'), findsOneWidget);
+      final rect = tester.getRect(find.text('Finalizar'));
+      expect(rect.bottom, lessThanOrEqualTo(640));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

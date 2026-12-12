@@ -244,21 +244,25 @@ class _MapaRutaState extends State<MapaRuta> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Material(
-                    color: tema.colorScheme.surface.withValues(alpha: 0.88),
-                    borderRadius: BorderRadius.circular(6),
-                    child: InkWell(
+                  Flexible(
+                    child: Material(
+                      color: tema.colorScheme.surface.withValues(alpha: 0.88),
                       borderRadius: BorderRadius.circular(6),
-                      onTap: _abrirCopyright,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        child: Text(
-                          widget.proveedor.atribucion,
-                          style: tema.textTheme.labelSmall?.copyWith(
-                            color: tema.colorScheme.onSurface,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: _abrirCopyright,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          child: Text(
+                            widget.proveedor.atribucion,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tema.textTheme.labelSmall?.copyWith(
+                              color: tema.colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ),
