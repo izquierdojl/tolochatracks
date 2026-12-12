@@ -24,31 +24,57 @@ class GrabacionPantalla extends StatelessWidget {
     final proveedorMapas = context
         .watch<ConfiguracionController>()
         .proveedorMapas;
-    if (controlador.estado == EstadoGrabacion.guardando) {
-      return const _Guardando();
-    }
     final enCurso =
         controlador.tienePuntos ||
         controlador.estado == EstadoGrabacion.pausadoAutomatico ||
         controlador.estado == EstadoGrabacion.grabando ||
         controlador.estado == EstadoGrabacion.pausado ||
         controlador.estado == EstadoGrabacion.error;
-    if (enCurso) {
-      return _EnCurso(controlador: controlador, proveedorMapas: proveedorMapas);
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        if (controlador.estado == EstadoGrabacion.inactivo &&
-            controlador.borrador != null) ...[
-          _BannerBorrador(borrador: controlador.borrador!),
-          const SizedBox(height: 16),
+    final Widget contenido;
+    if (controlador.estado == EstadoGrabacion.guardando) {
+      contenido = const _Guardando(key: ValueKey('guardando'));
+    } else if (enCurso) {
+      contenido = _EnCurso(
+        key: const ValueKey('en-curso'),
+        controlador: controlador,
+        proveedorMapas: proveedorMapas,
+      );
+    } else {
+      contenido = ListView(
+        key: ValueKey(
+          controlador.estado == EstadoGrabacion.iniciando
+              ? 'preparando'
+              : 'inicio',
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          if (controlador.estado == EstadoGrabacion.inactivo &&
+              controlador.borrador != null) ...[
+            _BannerBorrador(borrador: controlador.borrador!),
+            const SizedBox(height: 16),
+          ],
+          if (controlador.estado == EstadoGrabacion.iniciando)
+            const _PreparandoGps()
+          else
+            _Inicio(controlador: controlador),
         ],
-        if (controlador.estado == EstadoGrabacion.iniciando)
-          const _PreparandoGps()
-        else
-          _Inicio(controlador: controlador),
-      ],
+      );
+    }
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.03),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: contenido,
     );
   }
 }
@@ -132,14 +158,69 @@ class _Inicio extends StatelessWidget {
   }
 }
 
-class _EnCurso extends StatelessWidget {
-  const _EnCurso({required this.controlador, required this.proveedorMapas});
+class _EnCurso extends StatefulWidget {
+  const _EnCurso({
+    super.key,
+    required this.controlador,
+    required this.proveedorMapas,
+  });
 
   final GrabacionController controlador;
   final ProveedorMapas proveedorMapas;
 
   @override
+  State<_EnCurso> createState() => _EnCursoState();
+}
+
+class _EnCursoState extends State<_EnCurso>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulso = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  late final Animation<double> _opacidadPulso = Tween<double>(
+    begin: 0.35,
+    end: 1,
+  ).animate(_pulso);
+
+  GrabacionController get controlador => widget.controlador;
+
+  bool get _grabandoReal =>
+      controlador.estado == EstadoGrabacion.grabando &&
+      !controlador.sinSenal &&
+      !controlador.enPausaAutomatica;
+
+  void _sincronizarPulso() {
+    if (!mounted) return;
+    final animacionesOff = MediaQuery.disableAnimationsOf(context);
+    if (_grabandoReal && !animacionesOff) {
+      if (!_pulso.isAnimating) _pulso.repeat(reverse: true);
+    } else if (_pulso.isAnimating) {
+      _pulso.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sincronizarPulso();
+  }
+
+  @override
+  void didUpdateWidget(covariant _EnCurso oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sincronizarPulso();
+  }
+
+  @override
+  void dispose() {
+    _pulso.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    _sincronizarPulso();
     final tema = Theme.of(context);
     final actividad = controlador.actividad;
     final enPausa =
@@ -187,17 +268,27 @@ class _EnCurso extends StatelessWidget {
                         ),
                         Row(
                           children: [
-                            Icon(
-                              enPausa
-                                  ? Icons.pause_circle_outline
-                                  : conError
-                                  ? Icons.error_outline
-                                  : Icons.circle,
-                              size: 12,
-                              color: enPausa || conError
-                                  ? tema.colorScheme.error
-                                  : tema.colorScheme.primary,
-                            ),
+                            if (_grabandoReal)
+                              FadeTransition(
+                                opacity: _opacidadPulso,
+                                child: Icon(
+                                  Icons.circle,
+                                  size: 12,
+                                  color: tema.colorScheme.primary,
+                                ),
+                              )
+                            else
+                              Icon(
+                                enPausa
+                                    ? Icons.pause_circle_outline
+                                    : conError
+                                    ? Icons.error_outline
+                                    : Icons.circle,
+                                size: 12,
+                                color: enPausa || conError
+                                    ? tema.colorScheme.error
+                                    : tema.colorScheme.primary,
+                              ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -459,7 +550,7 @@ class _PreparandoGps extends StatelessWidget {
 }
 
 class _Guardando extends StatelessWidget {
-  const _Guardando();
+  const _Guardando({super.key});
 
   @override
   Widget build(BuildContext context) {
