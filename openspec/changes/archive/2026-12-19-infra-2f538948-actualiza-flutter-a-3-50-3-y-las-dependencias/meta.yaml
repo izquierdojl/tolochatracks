@@ -1,0 +1,8 @@
+tipo: infra
+id: 2f538948
+titulo: "Actualiza Flutter a 3.50.3 y las dependencias"
+autor:
+  nombre: "izquierdojl"
+  email: "jlizquierdo@jlizquierdo.com"
+fecha: "2026-12-19T21:08:57+01:00"
+branch: dev

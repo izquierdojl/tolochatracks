@@ -3,7 +3,7 @@ description: "Registro rápido de rutas GPS: correr, senderismo, bicicleta y má
 publish_to: 'none'
 version: 0.13.2+26
 environment:
-  sdk: ^3.14.0
+  sdk: ^3.14.3
 
 dependencies:
   flutter:

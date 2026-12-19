@@ -5,7 +5,7 @@ las reglas del proyecto.
 
 ## Requisitos
 
-- Flutter estable **3.50.1** (versión fijada en CI) y el Dart incluido.
+- Flutter estable **3.50.3** (versión fijada en CI) y el Dart incluido.
 - Node.js **22 o superior** para commitlint y los scripts de versión, con la CLI de
   OpenSpec instalada.
 - JDK 21 y Android SDK para compilar el APK.
