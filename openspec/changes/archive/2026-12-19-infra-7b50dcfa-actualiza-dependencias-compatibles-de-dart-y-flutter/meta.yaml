@@ -1,0 +1,8 @@
+tipo: infra
+id: 7b50dcfa
+titulo: "Actualiza dependencias compatibles de Dart y Flutter"
+autor:
+  nombre: "izquierdojl"
+  email: "jlizquierdo@jlizquierdo.com"
+fecha: "2026-12-19T21:01:58+01:00"
+branch: dev
