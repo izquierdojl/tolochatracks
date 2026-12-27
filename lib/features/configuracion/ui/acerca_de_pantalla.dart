@@ -162,10 +162,11 @@ class _AcercaDePantallaState extends State<AcercaDePantalla> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Las rutas se guardan únicamente en este dispositivo. No hay '
-                    'cuentas, telemetría ni servidores propios. Solo se accede a '
-                    'la red para descargar las teselas del mapa que elijas (los '
-                    'mapas se pueden desactivar en Ajustes) y, si no lo '
+                    'Las rutas se guardan en este dispositivo y solo se envían a '
+                    'un servidor si configuras el tuyo; puedes quitarlo en '
+                    'Ajustes. No hay telemetría. La app también usa la red para '
+                    'descargar las teselas del mapa que elijas (los mapas se '
+                    'pueden desactivar en Ajustes) y, si no lo '
                     'desactivas, para consultar en GitHub cuál es la última '
                     'versión al abrir la app, sin enviar rutas ni datos '
                     'personales.',

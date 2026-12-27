@@ -12,11 +12,14 @@ class HistorialController extends ChangeNotifier {
   HistorialController({required this.repositorio});
 
   final RepositorioSesiones repositorio;
+  void Function()? alCambiarActividad;
   EstadoHistorial _estado = EstadoHistorial.cargando;
   List<Sesion> _sesiones = [];
   Actividad? _filtro;
   String? _error;
   final Map<String, EstadisticasRuta> _cacheEstadisticas = {};
+  final Map<String, Sesion> _sustituidasAlLeer = {};
+  bool _leyendo = false;
 
   EstadoHistorial get estado => _estado;
   List<Sesion> get sesiones => List.unmodifiable(_sesiones);
@@ -45,8 +48,13 @@ class HistorialController extends ChangeNotifier {
     _estado = EstadoHistorial.cargando;
     _error = null;
     notifyListeners();
+    _sustituidasAlLeer.clear();
+    _leyendo = true;
     try {
-      final sesiones = await repositorio.listar();
+      final leidas = await repositorio.listar();
+      final sesiones = [
+        for (final sesion in leidas) _sustituidasAlLeer[sesion.id] ?? sesion,
+      ];
       _sesiones = sesiones;
       _cacheEstadisticas.clear();
       _estado = sesiones.isEmpty
@@ -57,6 +65,7 @@ class HistorialController extends ChangeNotifier {
       _estado = EstadoHistorial.error;
       _error = 'No se pudo leer el historial de rutas.';
     }
+    _leyendo = false;
     notifyListeners();
   }
 
@@ -80,27 +89,39 @@ class HistorialController extends ChangeNotifier {
     return null;
   }
 
+  void sustituir(Sesion sesion) {
+    if (_leyendo) _sustituidasAlLeer[sesion.id] = sesion;
+    final anterior = sesionPorId(sesion.id);
+    if (anterior == null) return;
+    if (anterior.actividad != sesion.actividad) {
+      _cacheEstadisticas.remove(sesion.id);
+    }
+    _sesiones = [
+      for (final otra in _sesiones) otra.id == sesion.id ? sesion : otra,
+    ];
+    notifyListeners();
+  }
+
   Future<bool> actualizarExportadas({
     required Set<String> intentadas,
     required Set<String> correctas,
   }) async {
     var guardado = true;
-    final actualizadas = <Sesion>[];
-    for (final sesion in _sesiones) {
-      if (!intentadas.contains(sesion.id)) {
-        actualizadas.add(sesion);
-        continue;
-      }
-      final marcada = sesion.copiaCon(exportada: correctas.contains(sesion.id));
-      actualizadas.add(marcada);
-      if (marcada.exportada == sesion.exportada) continue;
+    for (final sesion in [..._sesiones]) {
+      if (!intentadas.contains(sesion.id)) continue;
+      final exportada = correctas.contains(sesion.id);
+      if (exportada == sesion.exportada) continue;
+      Sesion? marcada;
       try {
-        await repositorio.guardar(marcada);
+        marcada = await repositorio.actualizar(
+          sesion.id,
+          (actual) => actual.copiaCon(exportada: exportada),
+        );
       } on Object {
         guardado = false;
       }
+      sustituir(marcada ?? sesion.copiaCon(exportada: exportada));
     }
-    _sesiones = actualizadas;
     notifyListeners();
     return guardado;
   }
@@ -108,20 +129,27 @@ class HistorialController extends ChangeNotifier {
   Future<bool> cambiarActividad(Sesion sesion, Actividad actividad) async {
     final actual = sesionPorId(sesion.id);
     if (actual == null || actual.actividad == actividad) return false;
-    final cambiada = actual.copiaCon(actividad: actividad, exportada: false);
+    Sesion? cambiada;
     try {
-      await repositorio.guardar(cambiada);
+      cambiada = await repositorio.actualizar(
+        actual.id,
+        (guardada) => guardada.copiaCon(
+          actividad: actividad,
+          exportada: false,
+          sincronizacion: guardada.sincronizacion?.comoPendiente(),
+        ),
+      );
     } on Object {
+      cambiada = null;
+    }
+    if (cambiada == null) {
       _error = 'No se pudo cambiar la actividad de la ruta.';
       notifyListeners();
       return false;
     }
     _error = null;
-    _sesiones = [
-      for (final otra in _sesiones) otra.id == cambiada.id ? cambiada : otra,
-    ];
-    _cacheEstadisticas.remove(cambiada.id);
-    notifyListeners();
+    sustituir(cambiada);
+    alCambiarActividad?.call();
     return true;
   }
 

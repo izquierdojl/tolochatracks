@@ -11,10 +11,9 @@ datos y mapas que utiliza.
 La app SHALL mostrar una pantalla «Acerca de» accesible desde Ajustes con el nombre y la
 versión de la app, un resumen de privacidad, un botón para comprobar manualmente si hay
 una actualización disponible, las atribuciones de los proveedores de mapas y un enlace
-al repositorio público. El resumen de privacidad SHALL mencionar tanto la descarga de
-teselas del proveedor de mapas elegido como la consulta de la última versión en GitHub
-al abrir la app (si la comprobación automática está activada), sin envío de datos
-personales en ninguno de los dos casos.
+al repositorio público. El resumen de privacidad SHALL mencionar las teselas del mapa, la
+consulta de versión en GitHub, sin datos personales, y el envío de rutas solo al servidor
+que configure el usuario.
 
 #### Scenario: Abrir Acerca de
 
@@ -33,6 +32,12 @@ personales en ninguno de los dos casos.
 - **THEN** el texto dice que, además de las teselas del mapa, la app puede consultar en
   GitHub cuál es la última versión al abrirse, sin enviar rutas ni datos personales, y
   que esa comprobación automática se puede desactivar en Ajustes
+
+#### Scenario: Privacidad de la sincronización
+
+- **WHEN** el usuario lee el resumen de privacidad en Acerca de
+- **THEN** el texto dice que las rutas solo se envían a un servidor si el usuario lo
+  configura, y que se puede quitar en Ajustes
 
 ### Requirement: Enlace al proyecto
 

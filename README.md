@@ -93,10 +93,25 @@ conexión a internet.
 
 Tus rutas son tuyas:
 
-- Se guardan únicamente en el teléfono. No hay cuentas, telemetría ni servidores propios.
-- La única conexión a internet son las teselas del mapa que elijas. Puedes desactivarlas.
+- Se guardan en el teléfono. El proyecto no ofrece cuentas ni servidores y no hay
+  telemetría.
+- Solo se envían a un servidor si configuras el tuyo de
+  [TolochaTracks-web](https://github.com/izquierdojl/tolochatracks-web).
+- El resto de conexiones son las teselas del mapa, que puedes desactivar, y la consulta de
+  versiones en GitHub, que también.
 - Exportar o compartir una ruta siempre es una acción tuya.
-- La app no descarga mapas en bloque ni envía tu posición a ningún servidor.
+- La app no descarga mapas en bloque.
+
+## Sincronizar con tu servidor (opcional)
+
+1. En **Ajustes → Servidor** escribe la URL (`https://`), el correo y la contraseña de tu
+   cuenta.
+2. Pulsa **Probar servicio…** y después **Guardar**.
+3. Cada ruta nueva se envía al guardarla. Si no hay conexión queda pendiente y se
+   reintenta al abrir la app.
+4. Para las rutas anteriores, pulsa **Sincronizar pendientes** en el historial.
+
+Borrar una ruta en el móvil no la borra del servidor.
 
 Puedes leer los detalles en
 [Privacidad, permisos y mapas](docs/privacidad-y-mapas.md).

@@ -7,11 +7,14 @@ import '../../../app/theme/actividad_visual.dart';
 import '../../../core/models/actividad.dart';
 import '../../../core/models/estadisticas_ruta.dart';
 import '../../../core/models/sesion.dart';
+import '../../../core/models/sincronizacion.dart';
 import '../../../core/utilidades/formato.dart';
 import '../../../core/widgets/miniatura_trazado.dart';
 import '../../compartir/ui/compartir_controller.dart';
 import '../../exportacion/ui/acciones_exportacion.dart';
 import '../../exportacion/ui/exportacion_controller.dart';
+import '../../sincronizacion/ui/estado_sincronizacion.dart';
+import '../../sincronizacion/ui/sincronizacion_controller.dart';
 import 'historial_controller.dart';
 import 'sesion_detalle_pantalla.dart';
 
@@ -47,6 +50,10 @@ class _ListaHistorial extends StatelessWidget {
     final compartir = context.watch<CompartirController>();
     final sesiones = historial.sesionesFiltradas;
     final pendientes = historial.sesionesPendientes.length;
+    final sincronizacion = context.watch<SincronizacionController?>();
+    final sinSincronizar = sincronizacion == null
+        ? const <Sesion>[]
+        : sesiones.where(sincronizacion.sinSincronizar).toList();
     final tarjetas = <Widget>[];
     String? grupoPrevio;
     for (final sesion in sesiones) {
@@ -60,6 +67,7 @@ class _ListaHistorial extends StatelessWidget {
           sesion: sesion,
           estadisticas: historial.estadisticas(sesion),
           compartir: compartir,
+          sincronizacion: sincronizacion?.estadoDe(sesion),
         ),
       );
       tarjetas.add(const SizedBox(height: 10));
@@ -123,22 +131,54 @@ class _ListaHistorial extends StatelessWidget {
           if (sesiones.isNotEmpty)
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: exportacion.exportando || pendientes == 0
-                    ? null
-                    : () => _exportarPendientes(context, historial),
-                icon: exportacion.exportando
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.file_download_outlined),
-                label: Text(
-                  pendientes == 0
-                      ? 'Todo exportado'
-                      : 'Exportar pendientes ($pendientes)',
-                ),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  if (sincronizacion != null && sincronizacion.configurado)
+                    TextButton.icon(
+                      onPressed:
+                          sincronizacion.sincronizando || sinSincronizar.isEmpty
+                          ? null
+                          : () => _sincronizarPendientes(
+                              context,
+                              sincronizacion,
+                              sinSincronizar,
+                            ),
+                      icon: sincronizacion.sincronizando
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.cloud_upload_outlined),
+                      label: Text(
+                        sincronizacion.sincronizando
+                            ? 'Sincronizando ${sincronizacion.hechas}/'
+                                  '${sincronizacion.total}'
+                            : sinSincronizar.isEmpty
+                            ? 'Todo sincronizado'
+                            : 'Sincronizar pendientes '
+                                  '(${sinSincronizar.length})',
+                      ),
+                    ),
+                  TextButton.icon(
+                    onPressed: exportacion.exportando || pendientes == 0
+                        ? null
+                        : () => _exportarPendientes(context, historial),
+                    icon: exportacion.exportando
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.file_download_outlined),
+                    label: Text(
+                      pendientes == 0
+                          ? 'Todo exportado'
+                          : 'Exportar pendientes ($pendientes)',
+                    ),
+                  ),
+                ],
               ),
             ),
           const SizedBox(height: 8),
@@ -201,11 +241,13 @@ class _TarjetaSesion extends StatelessWidget {
     required this.sesion,
     required this.estadisticas,
     required this.compartir,
+    this.sincronizacion,
   });
 
   final Sesion sesion;
   final EstadisticasRuta estadisticas;
   final CompartirController compartir;
+  final EstadoSincronizacion? sincronizacion;
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +323,19 @@ class _TarjetaSesion extends StatelessWidget {
                             size: 18,
                             color: tema.colorScheme.primary,
                             semanticLabel: 'Exportada a disco',
+                          ),
+                        ),
+                      ),
+                    if (sincronizacion case final estado?)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: Tooltip(
+                          message: estado.texto,
+                          child: Icon(
+                            estado.icono,
+                            size: 18,
+                            color: estado.color(tema.colorScheme),
+                            semanticLabel: estado.texto,
                           ),
                         ),
                       ),
@@ -467,6 +522,16 @@ Future<void> _exportarPendientes(
     );
   }
   mostrarResultadoExportacion(context, resultado, exportacion.error);
+}
+
+Future<void> _sincronizarPendientes(
+  BuildContext context,
+  SincronizacionController sincronizacion,
+  List<Sesion> sesiones,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final resumen = await sincronizacion.sincronizar(sesiones);
+  mostrarResumenSincronizacion(messenger, resumen);
 }
 
 Future<void> _compartirSesion(BuildContext context, Sesion sesion) async {

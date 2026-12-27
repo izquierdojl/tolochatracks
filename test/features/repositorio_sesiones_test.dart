@@ -114,4 +114,17 @@ void main() {
     await repositorio.borrarBorrador();
     expect(await repositorio.cargarBorrador(), isNull);
   });
+
+  test('actualizar no resucita una sesión borrada a la vez', () async {
+    final sesion = crearSesion('carrera', DateTime(2026, 11, 20, 18));
+    await repositorio.guardar(sesion);
+    final actualizacion = repositorio.actualizar(
+      'carrera',
+      (actual) => actual.copiaCon(exportada: true),
+    );
+    final borrado = repositorio.eliminar('carrera');
+    await Future.wait([actualizacion, borrado]);
+    expect(await repositorio.cargar('carrera'), isNull);
+    expect(await repositorio.actualizar('carrera', (s) => s), isNull);
+  });
 }

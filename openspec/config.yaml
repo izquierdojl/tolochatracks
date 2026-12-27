@@ -19,12 +19,14 @@ context: |
   provider para estado · geolocator para GPS con servicio en primer plano · flutter_map
   y latlong2 para mapas · fl_chart para gráficos · shared_preferences para ajustes ·
   path_provider para las sesiones JSON internas · intl para formato en español.
-  Plataforma única: Android (APK). Sin escritorio, iOS, web, Docker ni backend.
+  Plataforma única: Android (APK). Sin escritorio, iOS, web, Docker ni backend propio en
+  este repositorio. flutter_secure_storage guarda cifradas las credenciales del servidor.
 
   Datos y privacidad: las rutas se guardan en el dispositivo (documentos de la app, una
-  sesión por archivo JSON versionado). Nada se sube a servidores propios ni hay cuentas
-  ni telemetría. La única red son las teselas del mapa libre elegido (OpenStreetMap,
-  OpenTopoMap o CyclOSM), opcionales; los mapas requieren conexión y atribución visible
+  sesión por archivo JSON versionado). Solo se envían si el usuario configura en Ajustes
+  su propio servidor TolochaTracks-web (HTTPS); el proyecto no tiene servidores ni
+  telemetría. El resto de la red es la consulta de actualizaciones y las teselas del mapa
+  libre elegido (OpenStreetMap, OpenTopoMap o CyclOSM), opcionales; los mapas requieren conexión y atribución visible
   (ODbL / © OpenStreetMap contributors). La app debe funcionar sin conexión y sin mapas.
 
   Grabación en segundo plano: foreground service propio de tipo location con wake lock,
@@ -82,8 +84,8 @@ rules:
       aplique.
     - >-
       No inventar APIs ni servicios: los mapas son teselas públicas (OSM,
-      OpenTopoMap, CyclOSM) con su atribución y sin descarga masiva; no hay
-      backend propio.
+      OpenTopoMap, CyclOSM) con su atribución y sin descarga masiva; el único
+      servidor de rutas es el TolochaTracks-web que configure el usuario.
     - >-
       Definir el comportamiento en estados de carga, error, vacío, permiso
       denegado, GPS sin señal y exportación sin directorio configurado.
@@ -94,8 +96,9 @@ rules:
       Los cálculos de distancia, ritmo, velocidad, desnivel y parciales deben
       ser verificables con tests y usar unidades del SI internamente.
     - >-
-      Las rutas son datos privados: ningún requisito puede implicar subirlas a
-      un servidor ni compartirlas sin acción explícita del usuario.
+      Las rutas son datos privados: ningún requisito puede implicar compartirlas
+      sin acción explícita del usuario, ni subirlas a un servidor distinto del
+      que él mismo haya configurado.
   design:
     - >-
       Respetar la estructura: lib/app (tema, rutas, shell) · lib/core (modelos,

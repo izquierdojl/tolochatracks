@@ -8,6 +8,8 @@ import '../../../core/models/perfil_gps.dart';
 import '../../../core/models/proveedor_mapas.dart';
 import '../../../core/servicios/bateria.dart';
 import '../../../core/widgets/selector_parciales.dart';
+import '../../sincronizacion/ui/seccion_servidor.dart';
+import '../../sincronizacion/ui/sincronizacion_controller.dart';
 import 'acerca_de_pantalla.dart';
 import 'configuracion_controller.dart';
 
@@ -209,6 +211,11 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
           ),
         ),
         const SizedBox(height: 20),
+        if (context.watch<SincronizacionController?>() != null) ...[
+          _Seccion(titulo: 'Servidor'),
+          const SeccionServidor(),
+          const SizedBox(height: 20),
+        ],
         _Seccion(titulo: 'Mapas'),
         Card(
           child: Padding(
@@ -492,10 +499,11 @@ class _ConfiguracionPantallaState extends State<ConfiguracionPantalla>
             leading: const Icon(Icons.lock_outline),
             title: const Text('Tus rutas se quedan en tu móvil'),
             subtitle: const Text(
-              'No hay cuentas ni subida a servidores. Solo se accede a la red '
-              'para las teselas del mapa, que puedes no usar, y para consultar '
-              'en GitHub si hay una versión nueva al abrir la app, que puedes '
-              'desactivar en «Actualizaciones».',
+              'Las rutas solo se envían a un servidor si configuras el tuyo en '
+              '«Servidor». Además, la app usa la red para las teselas del mapa, '
+              'que puedes no usar, y para consultar en GitHub si hay una versión '
+              'nueva al abrir la app, que puedes desactivar en '
+              '«Actualizaciones».',
             ),
           ),
         ),

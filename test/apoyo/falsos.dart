@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:tolochatracks/core/data/repositorio_sesiones.dart';
@@ -7,9 +8,11 @@ import 'package:tolochatracks/core/models/sesion.dart';
 import 'package:tolochatracks/core/models/version_release.dart';
 import 'package:tolochatracks/core/servicios/actualizaciones.dart';
 import 'package:tolochatracks/core/servicios/compartir.dart';
+import 'package:tolochatracks/core/servicios/credenciales.dart';
 import 'package:tolochatracks/core/servicios/exportacion.dart';
 import 'package:tolochatracks/core/servicios/instalador.dart';
 import 'package:tolochatracks/core/servicios/notificacion_ruta.dart';
+import 'package:tolochatracks/core/servicios/servidor.dart';
 import 'package:tolochatracks/core/servicios/ubicacion.dart';
 
 class RepositorioSesionesFalso implements RepositorioSesiones {
@@ -51,6 +54,18 @@ class RepositorioSesionesFalso implements RepositorioSesiones {
   Future<void> eliminar(String id) async {
     if (fallarEliminar) throw const FileSystemExceptionFalso();
     _sesiones.removeWhere((sesion) => sesion.id == id);
+  }
+
+  @override
+  Future<Sesion?> actualizar(
+    String id,
+    Sesion Function(Sesion actual) cambio,
+  ) async {
+    final actual = await cargar(id);
+    if (actual == null) return null;
+    final nueva = cambio(actual);
+    await guardar(nueva);
+    return nueva;
   }
 
   @override
@@ -312,5 +327,75 @@ class ServicioNotificacionRutaFalso implements ServicioNotificacionRuta {
   @override
   Future<void> dispose() async {
     await _acciones.close();
+  }
+}
+
+class AlmacenSecretoFalso implements AlmacenSecreto {
+  final Map<String, String> valores = {};
+  bool ilegible = false;
+
+  @override
+  Future<String?> leer(String clave) async => ilegible ? null : valores[clave];
+
+  @override
+  Future<void> escribir(String clave, String valor) async {
+    valores[clave] = valor;
+  }
+
+  @override
+  Future<void> borrar(String clave) async {
+    valores.remove(clave);
+  }
+}
+
+class ServicioServidorFalso implements ServicioServidor {
+  ErrorServidor? falloAcceso;
+  final List<ErrorServidor> fallosImportacion = [];
+  final List<ResultadoImportacion> resultados = [];
+  bool cambioPendiente = false;
+  Completer<void>? esperaAcceso;
+  Completer<void>? esperaImportacion;
+  int accesos = 0;
+  int salidas = 0;
+  final List<Map<String, Object?>> envios = [];
+  final List<int?> reemplazos = [];
+
+  @override
+  Future<AccesoServidor> entrar(
+    String url,
+    String correo,
+    String contrasena,
+  ) async {
+    accesos += 1;
+    if (esperaAcceso != null) await esperaAcceso!.future;
+    if (falloAcceso != null) throw falloAcceso!;
+    return AccesoServidor(
+      cookie: 'cookie$accesos',
+      correo: correo,
+      cambioPendiente: cambioPendiente,
+    );
+  }
+
+  @override
+  Future<void> salir(String url, String cookie) async {
+    salidas += 1;
+  }
+
+  @override
+  Future<ResultadoImportacion> importar(
+    String url,
+    String cookie,
+    String json, {
+    int? reemplazar,
+  }) async {
+    envios.add(jsonDecode(json) as Map<String, Object?>);
+    reemplazos.add(reemplazar);
+    if (esperaImportacion != null) await esperaImportacion!.future;
+    if (fallosImportacion.isNotEmpty) throw fallosImportacion.removeAt(0);
+    if (resultados.isNotEmpty) return resultados.removeAt(0);
+    return ResultadoImportacion(
+      estado: reemplazar == null ? 'importada' : 'reemplazada',
+      idRemoto: reemplazar ?? envios.length,
+    );
   }
 }

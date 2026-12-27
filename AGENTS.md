@@ -9,7 +9,8 @@ documento, se detiene y se consulta al usuario.
 TolochaTracks es una app Android, en Flutter/Dart, para registrar rutas GPS de forma
 rápida y sencilla: correr, caminar, senderismo, bicicleta y otras actividades. Guarda las
 sesiones internamente, permite exportarlas a un directorio elegido por el usuario (GPX y
-JSON), muestra la ruta sobre mapas libres y resume las estadísticas habituales con
+JSON), puede enviarlas opcionalmente al servidor TolochaTracks-web propio del
+usuario, muestra la ruta sobre mapas libres y resume las estadísticas habituales con
 gráficos. La referencia de producto es la antigua app MyTracks de Google: abrir, pulsar
 grabar y olvidarse del móvil.
 
@@ -32,10 +33,11 @@ grabar y olvidarse del móvil.
 | Persistencia | Archivos JSON internos en el directorio de documentos de la app (una sesión por archivo) con `path_provider`. Ajustes en `shared_preferences`. |
 | Exportación | GPX 1.1 y JSON a un directorio elegido con el selector SAF de Android (permiso persistente). |
 | Gráficos | `fl_chart`. |
+| Sincronización | Opcional, contra un servidor TolochaTracks-web del usuario, con `HttpClient` de `dart:io` y solo HTTPS. Contraseña y sesión cifradas con `flutter_secure_storage`. |
 | Fechas y números | `intl` en español. |
 | Calidad | `flutter analyze` + `flutter test` + `dart format`; tests de cálculos, repositorio, exportación y widgets clave. |
 | Entorno | Linux (Debian Stable, KDE Plasma). Código en `~/soft/tolochatracks`. Flutter, JDK 21 y Android SDK en rutas de usuario. |
-| Distribución | GitHub Releases: **solo APK**; Play Store aplazada. **Sin Docker ni backend**. |
+| Distribución | GitHub Releases: **solo APK**; Play Store aplazada. **Sin Docker ni backend en este repositorio**. |
 
 Stack cerrado: **no se cambia de framework, librerías base ni gestor de paquetes** sin
 decisión explícita del usuario y actualización de este documento.
@@ -61,13 +63,17 @@ decisión explícita del usuario y actualización de este documento.
 ## 4. Datos, privacidad y mapas
 
 - Las rutas son datos personales: **se quedan en el dispositivo** salvo que el usuario
-  exporte una sesión. No hay cuentas, telemetría ni subida a servidores propios.
-- Dos únicos puntos hablan con servicios externos: el proveedor de teselas del mapa
+  exporte o comparta una sesión, o configure en Ajustes su propio servidor
+  TolochaTracks-web. El proyecto no ofrece cuentas ni servidores, y no hay telemetría.
+- Tres únicos puntos hablan con servicios externos: el servidor que configure el usuario
+  (solo por HTTPS), el proveedor de teselas del mapa
   elegido y, solo al abrir la app y como mucho una vez al día si no se desactiva en
   Ajustes, la API pública de GitHub para consultar la última versión (sin enviar datos
   personales). La descarga del APK de una actualización solo empieza cuando el usuario
   acepta actualizar. La app no descarga mapas en bloque ni hace peticiones en segundo
   plano con la app cerrada.
+- Sin servidor configurado no se envía ninguna ruta. La contraseña y la sesión del
+  servidor se guardan cifradas y fuera de la copia de seguridad de Android.
 - Atribución obligatoria y visible en el mapa y en Acerca de: «© OpenStreetMap
   contributors» (ODbL) y el proveedor de teselas correspondiente. OpenTopoMap y CyclOSM
   se atribuyen igualmente.
@@ -177,8 +183,9 @@ decisión explícita del usuario y actualización de este documento.
 ## 11. Advisories (acuerdos que no se renegocian)
 
 1. Solo Android/APK: nada de escritorio, iOS, web ni Docker.
-2. Privacidad primero: las rutas no salen del dispositivo salvo exportación manual; sin
-   cuentas, sin telemetría, sin backend.
+2. Privacidad primero: las rutas no salen del dispositivo salvo exportación manual o
+   envío al servidor que configure el propio usuario; sin telemetría ni servidores del
+   proyecto.
 3. Mapas libres opcionales con atribución; la app debe seguir siendo útil sin conexión.
 4. Un change = una capacidad; changes pequeños y archivados pronto.
 5. La gobernanza (`scripts/`, `AGENTS.md`, `openspec/config.yaml`) prevalece sobre los
@@ -199,7 +206,7 @@ decisión explícita del usuario y actualización de este documento.
 Capacidades entregadas: grabación GPS con borrador, historial y detalle, estadísticas con
 gráficos y parciales, mapas libres configurables, exportación GPX/JSON, tema y ajustes,
 Acerca de, CI/CD y releases APK, y aviso y actualización desde GitHub Releases con
-descarga dentro de la app.
+descarga dentro de la app, y sincronización opcional con TolochaTracks-web.
 
 Siguientes pasos posibles (cada uno como change nuevo): importar GPX, compartir con el
 share sheet, mapas offline, pausa automática, solicitud de ubicación en segundo plano si

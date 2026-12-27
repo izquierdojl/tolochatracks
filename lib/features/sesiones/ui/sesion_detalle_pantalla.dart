@@ -7,12 +7,15 @@ import '../../../core/models/actividad.dart';
 import '../../../core/models/configuracion_parciales.dart';
 import '../../../core/models/estadisticas_ruta.dart';
 import '../../../core/models/sesion.dart';
+import '../../../core/models/sincronizacion.dart';
 import '../../../core/utilidades/formato.dart';
 import '../../../core/widgets/selector_parciales.dart';
 import '../../compartir/ui/compartir_controller.dart';
 import '../../configuracion/ui/configuracion_controller.dart';
 import '../../exportacion/ui/acciones_exportacion.dart';
 import '../../exportacion/ui/exportacion_controller.dart';
+import '../../sincronizacion/ui/estado_sincronizacion.dart';
+import '../../sincronizacion/ui/sincronizacion_controller.dart';
 import 'historial_controller.dart';
 import 'widgets/grafico_sesion.dart';
 import 'widgets/mapa_ruta.dart';
@@ -127,6 +130,21 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
     mostrarResultadoExportacion(context, resultado, exportacion.error);
   }
 
+  Future<void> _sincronizar(SincronizacionController sincronizacion) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final resumen = await sincronizacion.sincronizar([_sesionActual]);
+    if (!mounted) return;
+    final motivo = sincronizacion.motivoDe(_sesionActual);
+    mostrarResumenSincronizacion(
+      messenger,
+      ResumenSincronizacion(
+        correctas: resumen.correctas,
+        fallidas: resumen.fallidas,
+        error: resumen.error ?? motivo,
+      ),
+    );
+  }
+
   Future<void> _compartir() async {
     final compartir = context.read<CompartirController>();
     final exito = await compartir.compartir(_sesionActual);
@@ -144,12 +162,19 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
     final exportacion = context.read<ExportacionController>();
     final configuracion = context.read<ConfiguracionController>();
     final sesion = historial.sesionPorId(widget.sesion.id) ?? widget.sesion;
+    final sincronizacion = context.read<SincronizacionController?>();
+    final enServidor =
+        sincronizacion?.estadoDe(sesion) != null &&
+        (sincronizacion?.estadoDe(sesion) ==
+                EstadoSincronizacion.sincronizada ||
+            sesion.sincronizacion?.idRemoto != null);
     final opciones = await showDialog<_OpcionesEliminacion>(
       context: context,
       builder: (context) => _DialogoEliminarSesion(
         sesion: sesion,
         tieneDirectorio: configuracion.tieneDirectorio,
         nombreDirectorio: configuracion.directorioExportacionNombre,
+        enServidor: enServidor,
       ),
     );
     if (opciones == null || !mounted) return;
@@ -205,6 +230,9 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
     final sesion = historial.sesionPorId(widget.sesion.id) ?? widget.sesion;
     final sesionActual = sesion;
     final compartiendo = compartir.compartiendoSesion(sesion.id);
+    final sincronizacion = context.watch<SincronizacionController?>();
+    final estado = sincronizacion?.estadoDe(sesion);
+    final motivo = sincronizacion?.motivoDe(sesion);
     final usaRitmo = sesion.actividad.usaRitmo;
     final color = sesion.actividad.color(context);
     return Scaffold(
@@ -336,6 +364,39 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
                           ],
                         ),
                       ],
+                      if (estado != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              estado.icono,
+                              size: 16,
+                              color: estado.color(tema.colorScheme),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                estado.texto,
+                                style: tema.textTheme.bodySmall?.copyWith(
+                                  color: estado.color(tema.colorScheme),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (motivo != null)
+                          Text(motivo, style: tema.textTheme.bodySmall),
+                      ],
+                      if (sincronizacion != null &&
+                          sincronizacion.sinSincronizar(sesion))
+                        TextButton.icon(
+                          onPressed: sincronizacion.sincronizando
+                              ? null
+                              : () => _sincronizar(sincronizacion),
+                          icon: const Icon(Icons.cloud_upload_outlined),
+                          label: const Text('Sincronizar'),
+                        ),
                       const SizedBox(height: 10),
                       Text(
                         'Distancia',
@@ -497,7 +558,9 @@ class _SesionDetallePantallaState extends State<SesionDetallePantalla> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Ruta guardada solo en este dispositivo.',
+            estado == EstadoSincronizacion.sincronizada
+                ? 'Ruta guardada en este dispositivo y en tu servidor.'
+                : 'Ruta guardada solo en este dispositivo.',
             textAlign: TextAlign.center,
             style: tema.textTheme.bodySmall?.copyWith(
               color: tema.colorScheme.onSurfaceVariant,
@@ -577,11 +640,13 @@ class _DialogoEliminarSesion extends StatefulWidget {
     required this.sesion,
     required this.tieneDirectorio,
     required this.nombreDirectorio,
+    required this.enServidor,
   });
 
   final Sesion sesion;
   final bool tieneDirectorio;
   final String? nombreDirectorio;
+  final bool enServidor;
 
   @override
   State<_DialogoEliminarSesion> createState() => _DialogoEliminarSesionState();
@@ -607,6 +672,10 @@ class _DialogoEliminarSesionState extends State<_DialogoEliminarSesion> {
               '${formatearFechaHora(sesion.inicio)}. Esta acción no se puede '
               'deshacer.',
             ),
+            if (widget.enServidor) ...[
+              const SizedBox(height: 12),
+              const Text('La copia del servidor no se borra.'),
+            ],
             if (sesion.exportada) ...[
               const SizedBox(height: 12),
               if (widget.tieneDirectorio)
