@@ -28,6 +28,7 @@ class GrabacionController extends ChangeNotifier {
     required this.ubicacion,
     required this.repositorio,
     this.notificacion,
+    this.alGuardar,
     DateTime Function()? ahora,
     PerfilGps Function()? perfilGps,
     ModoActuacionGrabacion Function()? modoActuacion,
@@ -39,6 +40,7 @@ class GrabacionController extends ChangeNotifier {
   final ServicioUbicacion ubicacion;
   final RepositorioSesiones repositorio;
   final ServicioNotificacionRuta? notificacion;
+  final void Function(Sesion sesion)? alGuardar;
   final DateTime Function() _ahora;
   final PerfilGps Function() _perfilGps;
   final ModoActuacionGrabacion Function() _modoActuacionFn;
@@ -362,6 +364,7 @@ class GrabacionController extends ChangeNotifier {
       _ultimaSesion = sesion;
       _resetear();
       notifyListeners();
+      alGuardar?.call(sesion);
       return sesion;
     } on Object {
       _estado = EstadoGrabacion.error;

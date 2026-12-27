@@ -6,7 +6,8 @@ import '../servicios/exportacion.dart';
 import 'gpx.dart';
 
 String jsonDeSesion(Sesion sesion) =>
-    const JsonEncoder.withIndent('  ').convert(sesion.aJson());
+    const JsonEncoder.withIndent('  ')
+        .convert(sesion.aJson(incluirSincronizacion: false));
 
 String nombreBaseSesion(Sesion sesion) {
   final fecha = sesion.inicio.toLocal();

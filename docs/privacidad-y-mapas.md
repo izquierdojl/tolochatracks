@@ -1,7 +1,7 @@
 # Privacidad, permisos y mapas
 
-TolochaTracks está pensada para que las rutas se queden en el móvil. No hay cuentas,
-telemetría, analítica ni servidores propios.
+TolochaTracks está pensada para que las rutas se queden en el móvil. No hay telemetría ni
+analítica, y el proyecto no ofrece cuentas ni servidores.
 
 ## Dónde se guardan los datos
 
@@ -11,10 +11,20 @@ telemetría, analítica ni servidores propios.
   recuperarlo si el proceso muere.
 - Los ajustes (tema, mapa, perfil GPS, parciales y carpeta de exportación) se guardan en
   `shared_preferences`.
-- La base de datos, los archivos y los ajustes desaparecen al desinstalar la app. La app
-  no tiene copia en la nube.
+- Los archivos y los ajustes desaparecen al desinstalar la app. La copia de seguridad de
+  Android, si está activada en el móvil, puede conservarlos.
 - La exportación GPX/JSON y el share sheet son acciones explícitas del usuario; a partir de
   ahí el archivo sale del control de la app.
+
+## Servidor propio (opcional)
+
+Si en Ajustes configuras tu servidor de TolochaTracks-web, cada ruta nueva se envía a él
+por HTTPS con todos sus puntos. Las anteriores solo se envían si lo pides. No se envía
+nada con la app cerrada.
+
+La contraseña y la sesión del servidor se guardan cifradas y quedan fuera de la copia de
+seguridad de Android. «Quitar servidor» las borra del móvil; las rutas ya enviadas siguen
+en el servidor, igual que las que borres en el móvil.
 
 ## Permisos Android
 
@@ -25,7 +35,7 @@ telemetría, analítica ni servidores propios.
 | `POST_NOTIFICATIONS` | Mostrar la notificación del servicio en Android 13+. |
 | `WAKE_LOCK` | Evitar que el dispositivo duerma durante la grabación. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Pedir la exención de batería desde Ajustes. |
-| `INTERNET` | Descargar las teselas del mapa elegido. |
+| `INTERNET` | Teselas del mapa, actualizaciones y, si lo configuras, tu servidor. |
 
 No se solicita `ACCESS_BACKGROUND_LOCATION`. El servicio en primer plano de tipo
 `location` es el que mantiene la captura; el permiso de ubicación se pide solo al iniciar

@@ -18,6 +18,13 @@ class SesionesRepositorio implements RepositorioSesiones {
   final String nombreCarpeta;
   final String nombreBorrador;
   Future<Directory>? _carpetaCache;
+  Future<void> _cola = Future.value();
+
+  Future<T> _enExclusiva<T>(Future<T> Function() operacion) {
+    final resultado = _cola.then((_) => operacion());
+    _cola = resultado.then((_) {}, onError: (_) {});
+    return resultado;
+  }
 
   Future<Directory> _carpeta() {
     return _carpetaCache ??= _resolverCarpeta();
@@ -87,14 +94,30 @@ class SesionesRepositorio implements RepositorioSesiones {
   }
 
   @override
-  Future<void> guardar(Sesion sesion) async {
+  Future<void> guardar(Sesion sesion) => _enExclusiva(() => _guardar(sesion));
+
+  @override
+  Future<Sesion?> actualizar(
+    String id,
+    Sesion Function(Sesion actual) cambio,
+  ) => _enExclusiva(() async {
+    final actual = await cargar(id);
+    if (actual == null) return null;
+    final nueva = cambio(actual);
+    await _guardar(nueva);
+    return nueva;
+  });
+
+  Future<void> _guardar(Sesion sesion) async {
     final carpeta = await _carpeta();
     final archivo = _archivoSesion(carpeta, sesion.id);
     await _escribirAtomico(archivo, jsonEncode(sesion.aJson()));
   }
 
   @override
-  Future<void> eliminar(String id) async {
+  Future<void> eliminar(String id) => _enExclusiva(() => _eliminar(id));
+
+  Future<void> _eliminar(String id) async {
     final carpeta = await _carpeta();
     final archivo = _archivoSesion(carpeta, id);
     if (await archivo.exists()) {

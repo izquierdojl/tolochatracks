@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'actividad.dart';
 import 'punto_ruta.dart';
+import 'sincronizacion.dart';
 
 const formatoSesionActual = 3;
 
@@ -18,6 +19,7 @@ class Sesion {
     this.fin,
     this.formato = formatoSesionActual,
     this.exportada = false,
+    this.sincronizacion,
   });
 
   final String id;
@@ -28,10 +30,15 @@ class Sesion {
   final Duration duracionActiva;
   final List<PuntoRuta> puntos;
   final bool exportada;
+  final Sincronizacion? sincronizacion;
 
   bool get abierta => fin == null;
 
-  Sesion copiaCon({bool? exportada, Actividad? actividad}) => Sesion(
+  Sesion copiaCon({
+    bool? exportada,
+    Actividad? actividad,
+    Sincronizacion? sincronizacion,
+  }) => Sesion(
     id: id,
     formato: formatoSesionActual,
     actividad: actividad ?? this.actividad,
@@ -40,6 +47,7 @@ class Sesion {
     duracionActiva: duracionActiva,
     puntos: puntos,
     exportada: exportada ?? this.exportada,
+    sincronizacion: sincronizacion ?? this.sincronizacion,
   );
 
   static String generarId(DateTime inicio) {
@@ -52,7 +60,7 @@ class Sesion {
     return '$base-$sufijo';
   }
 
-  Map<String, Object?> aJson() => {
+  Map<String, Object?> aJson({bool incluirSincronizacion = true}) => {
     'formato': formato,
     'id': id,
     'actividad': actividad.clave,
@@ -60,6 +68,8 @@ class Sesion {
     if (fin != null) 'fin': fin!.toUtc().toIso8601String(),
     'duracionSegundos': duracionActiva.inSeconds,
     'exportada': exportada,
+    if (incluirSincronizacion && sincronizacion != null)
+      'sincronizacion': sincronizacion!.aJson(),
     'puntos': [for (final punto in puntos) punto.aJson()],
   };
 
@@ -100,6 +110,7 @@ class Sesion {
       duracionActiva: Duration(seconds: duracion is num ? duracion.toInt() : 0),
       puntos: puntosNormalizados,
       exportada: json['exportada'] == true,
+      sincronizacion: Sincronizacion.desdeJson(json['sincronizacion']),
     );
   }
 
